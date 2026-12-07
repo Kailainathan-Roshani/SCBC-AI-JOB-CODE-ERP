@@ -1,0 +1,70 @@
+:root {
+  /* Core Backgrounds */
+  --bg-deep-navy: #040918;
+  --bg-navy-primary: #071128;
+  --bg-navy-elevated: #0b1938;
+  --bg-obsidian: #0c1428;
+  --bg-obsidian-glass: rgba(11, 22, 47, 0.76);
+  --bg-obsidian-card: rgba(13, 25, 53, 0.86);
+  --bg-input: rgba(6, 13, 31, 0.85);
+  --bg-input-hover: rgba(9, 19, 43, 0.92);
+
+  /* Brand & Accent Colors */
+  --accent-blue: #3b82f6;
+  --accent-blue-deep: #1d4ed8;
+  --accent-blue-bright: #60a5fa;
+  --accent-cyan: #22d3ee;
+  --accent-cyan-soft: rgba(34, 211, 238, 0.14);
+  --accent-gold: #d4af37;
+  --accent-gold-light: #f3d778;
+  --accent-gold-soft: rgba(212, 175, 55, 0.14);
+  --accent-emerald: #10b981;
+  --accent-emerald-light: #34d399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-rose: #f43f5e;
+  --accent-rose-soft: rgba(244, 63, 94, 0.14);
+  --accent-amber: #f59e0b;
+
+  /* Gradients */
+  --gradient-blue-active: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%);
+  --gradient-gold: linear-gradient(135deg, #b8891b 0%, #d4af37 50%, #f3d778 100%);
+  --gradient-emerald: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  --gradient-surface: linear-gradient(160deg, rgba(16, 32, 66, 0.9) 0%, rgba(8, 16, 36, 0.95) 100%);
+  --gradient-header: linear-gradient(180deg, rgba(8, 18, 42, 0.95) 0%, rgba(5, 11, 27, 0.88) 100%);
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Text Colors */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  /* Borders & Glassmorphism */
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-card: rgba(56, 189, 248, 0.18);
+  --border-cyan: rgba(34, 211, 238, 0.48);
+  --border-gold: rgba(212, 175, 55, 0.48);
+  --border-emerald: rgba(16, 185, 129, 0.45);
+  --border-error: rgba(244, 63, 94, 0.65);
+
+  /* Shadows */
+  --shadow-card: 0 24px 60px -16px rgba(2, 6, 23, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.08);
+  --shadow-blue-glow: 0 10px 30px -8px rgba(37, 99, 235, 0.55), 0 0 0 1px rgba(34, 211, 238, 0.35);
+  --shadow-gold-glow: 0 8px 24px -8px rgba(212, 175, 55, 0.38);
+  --shadow-toast: 0 16px 40px -10px rgba(2, 6, 23, 0.85);
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 9999px;
+
+  /* Transitions */
+  --transition-fast: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}

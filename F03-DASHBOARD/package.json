@@ -1,0 +1,34 @@
+{
+  "name": "f03-dashboard",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:integration": "firebase emulators:exec --only firestore --project demo-f03 \"vitest run --config vitest.integration.config.js\"",
+    "build:fake": "vite build --config vite.fake.config.js",
+    "preview:fake": "vite preview --config vite.fake.config.js --port 4174"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.6.1",
+    "react-router-dom": "^7.18.7",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

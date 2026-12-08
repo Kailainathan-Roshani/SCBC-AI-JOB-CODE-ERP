@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // PRODUCTION SECURITY REQUIREMENT:
+    // Restrict ITFA taxpayer document uploads and downloads to authenticated
+    // staff carrying the `itfaStaff` custom claim. Do NOT use unrestricted
+    // public file access (`allow read, write: if true;`).
+
+    function isAuthorizedStaff() {
+      return request.auth != null && request.auth.token.itfaStaff == true;
+    }
+
+    function isAllowedDocument() {
+      return request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png|image/webp');
+    }
+
+    match /itfa_documents/{clientId}/{filingId}/{fileName} {
+      allow read: if isAuthorizedStaff();
+      allow write: if isAuthorizedStaff() && isAllowedDocument();
+      allow delete: if isAuthorizedStaff();
+    }
+  }
+}

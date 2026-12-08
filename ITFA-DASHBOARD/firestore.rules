@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // PRODUCTION SECURITY REQUIREMENT:
+    // Because the current ITFA Staff Dashboard uses a manual "Working As" staff
+    // selector without end-user authentication, this ruleset restricts all access
+    // to authenticated ITFA staff tokens carrying a verified custom claim
+    // (request.auth.token.itfaStaff == true).
+    //
+    // Do NOT replace this with `allow read, write: if true;` in production.
+    // Before production deployment, provision Firebase Authentication (e.g., SSO/OIDC
+    // or staff email/password via Admin SDK) or route writes through a trusted
+    // backend API / Cloud Functions enforcing corporate identity.
+
+    function isAuthorizedStaff() {
+      return request.auth != null && request.auth.token.itfaStaff == true;
+    }
+
+    match /staff/{staffId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false; // Staff records are deactivated rather than deleted
+    }
+
+    match /clients/{clientId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    match /itfa_filings/{filingId} {
+      allow read, create, update, delete: if isAuthorizedStaff();
+    }
+
+    match /itfa_documents/{docId} {
+      allow read, create, update, delete: if isAuthorizedStaff();
+    }
+
+    match /itfa_tax_rules/{yearKey} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    match /itfa_status_history/{historyId} {
+      allow read, create: if isAuthorizedStaff();
+      allow update, delete: if false; // Append-only status history
+    }
+
+    match /itfa_audit_logs/{logId} {
+      allow read, create: if isAuthorizedStaff();
+      allow update, delete: if false; // Immutable audit log
+    }
+
+    match /itfa_notifications/{notificationId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    match /itfa_settings/{settingId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+  }
+}

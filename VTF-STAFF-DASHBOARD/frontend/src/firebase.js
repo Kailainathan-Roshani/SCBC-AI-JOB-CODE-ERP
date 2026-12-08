@@ -1,12 +1,13 @@
+
 import { initializeApp, getApps, getApp } from "firebase/app";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCsR4I2S3QLnHEYhXWSnAFeArp0c7LCxqo",
-  authDomain: "vtf-staff-dashboard.firebaseapp.com",
-  projectId: "vtf-staff-dashboard",
-  storageBucket: "vtf-staff-dashboard.firebasestorage.app",
-  messagingSenderId: "345820324838",
-  appId: "1:345820324838:web:8f7b7c4cb8b61e70e5ec27"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
 export const app = getApps().length === 0

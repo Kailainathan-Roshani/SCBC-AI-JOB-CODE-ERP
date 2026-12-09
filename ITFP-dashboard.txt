@@ -1,0 +1,848 @@
+# MASTER DEVELOPMENT PROMPT – ITFP STAFF DASHBOARD
+
+## 1. Project Overview
+
+Build a complete, professional **ITFP (Individual Tax Filing) Staff Dashboard** using React and Firebase.
+
+This is an internal staff-operated tax filing management system for handling individual customers' annual income tax calculations and filings in Sri Lanka.
+
+The system must manage customer information, employment details, annual income, deductions, tax calculations, document uploads, filing progress, and previous assessment year records.
+
+### Important Business Difference
+
+ITFP is an annual tax filing system.
+
+- VTF handles monthly VAT filing.
+- ITFP handles individual income tax filing based on Assessment Year.
+- One customer can have multiple ITFP records for different assessment years.
+- A customer may have a filing record for 2024/2025, 2025/2026, etc.
+- The system must maintain separate records for each customer and assessment year.
+
+Do not build ITFP as a monthly filing system.
+
+## 2. Technology Stack
+
+Use the following technologies:
+
+**Frontend**
+- React.js
+- Vite
+- JavaScript
+- HTML5
+- CSS3
+- React Router
+- Lucide React Icons
+
+**Backend and Database**
+- Firebase Firestore
+- Firebase Storage
+- Firebase Cloud Functions where necessary
+- Firebase Hosting (optional)
+
+**Development Tools**
+- Visual Studio Code
+- Node.js
+- NPM
+- Firebase CLI
+- Git and GitHub
+
+Use a clean component-based architecture. Keep the code modular, reusable, maintainable, and easy for a beginner developer to understand.
+
+## 3. Authentication Requirements
+
+IMPORTANT: This project must NOT have a login system.
+
+- No login page.
+- No registration page.
+- No password authentication.
+- No staff authentication screens.
+- No customer login.
+- No authentication redirects.
+
+When the application starts, it must directly open the ITFP Dashboard.
+
+The application is intended for an authorized internal staff environment, not an unrestricted public website.
+
+IMPORTANT SECURITY REQUIREMENT:
+Since there is no login or user identity, do not claim that public client-side Firebase access is secure. Keep Firestore and Storage rules restrictive. Use server-side operations for sensitive data access and document the internal network/deployment restrictions required. Firebase App Check alone must not be treated as staff authorization.
+
+## 4. UI Theme and CSS Requirements
+
+I will provide an existing CSS file from my previous project.
+
+Your task is to inspect that CSS file and extract ONLY its visual theme and reusable styling concepts.
+
+Do not copy the previous project's entire UI or business-specific components.
+
+Preserve these theme characteristics:
+
+### Colour Palette
+
+- Main Background: #0B0F19
+- Panel Background: #111827
+- Secondary Panel: #151D2B
+- Gold: #EAB308
+- Emerald Green: #10B981
+- Cyan: #22D3EE
+- Main Text: #F8FAFC
+- Muted Text: #94A3B8
+- Error: #F87171
+
+### Visual Design
+
+- Dark charcoal background.
+- Subtle grid background.
+- Emerald and gold gradient highlights.
+- Glassmorphism cards.
+- Transparent panels with blur effects.
+- Rounded corners.
+- Professional dashboard layout.
+- Gold and emerald gradient buttons.
+- Subtle hover effects.
+- Modern typography.
+- Clean tables and status badges.
+- Professional icons.
+- Responsive sidebar.
+- Mobile-friendly layouts.
+
+### CSS Implementation
+
+Create a new ITFP-specific CSS file.
+
+Extract reusable styling concepts such as:
+
+- CSS variables.
+- Background styles.
+- Glass cards.
+- Buttons.
+- Input fields.
+- Tables.
+- Sidebar.
+- Dashboard cards.
+- Status badges.
+- Responsive layouts.
+- Form validation styles.
+
+Do not copy:
+- CRP branding.
+- Company Registration Portal content.
+- CRP login pages.
+- CRP registration forms.
+- CRP payment pages.
+- CRP-specific workflow components.
+
+The resulting UI must look like a professional ITFP staff dashboard, not a company registration portal.
+
+Do not use random scenic backgrounds or unrelated illustrations.
+
+## 5. Main Dashboard
+
+Create a professional ITFP Dashboard with a sidebar and main content area.
+
+### Sidebar Navigation
+
+Include:
+
+1. Dashboard
+2. Customers
+3. New ITFP Filing
+4. Tax Calculations
+5. Documents
+6. Filing History
+7. Reports
+8. Settings
+
+### Dashboard Summary Cards
+
+Display the following statistics:
+
+- Total ITFP Customers
+- Total Filings This Assessment Year
+- Pending Filings
+- In Progress
+- Completed
+- Filed
+- Total Tax Payable
+- Total Refund Amount
+
+All statistics must be calculated from actual Firestore records.
+
+Provide an Assessment Year filter so staff can view statistics for different years.
+
+### Dashboard Sections
+
+Include:
+
+- Recent ITFP Customers.
+- Recently Updated Filings.
+- Pending Filing List.
+- Upcoming Filing Deadlines (only when verified/configured).
+- Filing Status Overview.
+- Annual Filing Summary.
+
+Use responsive charts where useful.
+
+Do not display fake statistics after Firebase integration.
+
+## 6. Customer Management
+
+Create a complete customer management module.
+
+Each customer must have a unique customer record.
+
+### Customer Basic Details
+
+Fields:
+
+1. Full Name – Mandatory.
+2. NIC Number – Mandatory.
+3. TIN Number – Mandatory.
+4. Phone Number.
+5. Email Address.
+6. Permanent Address.
+7. Marital Status:
+   - Single
+   - Married
+   - Other / Not Specified
+8. Assessment Year.
+
+Support Sri Lankan NIC validation:
+
+- Old NIC format: 9 digits followed by V or X.
+- New NIC format: 12 digits.
+- Normalize and validate the input.
+- Display clear validation messages.
+
+TIN validation:
+
+- Implement the requested 9-digit Sri Lankan TIN format as a configurable validation rule.
+- Do not silently accept invalid values.
+- Keep the format configurable if the official IRD specification changes.
+
+Mandatory fields must be validated before saving.
+
+## 7. Employment Details
+
+Create a separate employment information section.
+
+Fields:
+
+1. Employer Name – Mandatory.
+2. Employer TIN.
+3. Designation / Job Position.
+4. Employment Period:
+   - Full Year
+   - Partial Year
+5. Employment Start Date.
+6. Employment End Date.
+7. EPF Number.
+
+Support customers who worked for multiple employers during one assessment year.
+
+Allow staff to add multiple employment records to one ITFP filing.
+
+Each employer must have separate income details and documents.
+
+## 8. Income Details
+
+This is the main section where staff enter customer income information.
+
+Fields:
+
+1. Annual Basic Salary.
+2. Transport Allowance.
+3. Attendance Allowance.
+4. Other Allowances.
+5. Bonus.
+6. Incentives.
+7. Other Employment Income.
+
+### Automatic Calculation
+
+Total Gross Employment Income must be calculated automatically.
+
+Formula:
+
+Total Gross Employment Income =
+Basic Salary + Transport Allowance + Attendance Allowance + Other Allowances + Bonus + Incentives + Other Employment Income.
+
+Display the calculated total immediately.
+
+Staff should not need to manually enter the total.
+
+Support multiple employers without overwriting existing income details.
+
+### EPF and Other Deductions
+
+Fields:
+
+- Employee EPF Contribution.
+- Employer ETF Contribution (if applicable).
+- Other Deductions.
+
+Keep employee contributions and employer contributions separate.
+
+Do not automatically treat every EPF/ETF contribution as a tax deduction. Apply only deductions permitted by the verified tax rules for the selected assessment year.
+
+## 9. Tax Calculation Module
+
+This is the most important module.
+
+The system must automatically calculate individual income tax based on Sri Lankan tax rules applicable to the selected Assessment Year.
+
+### Required Calculation Fields
+
+1. Total Gross Employment Income.
+2. Other Assessable Income (if applicable).
+3. Total Statutory Income.
+4. Qualifying Deductions.
+5. Personal Relief.
+6. Total Taxable Income.
+7. Tax Payable.
+8. APIT Deducted.
+9. Other Eligible Tax Credits / Payments (if applicable).
+10. Final Balance Tax.
+11. Refund Amount.
+
+### Calculation Logic
+
+Total Assessable Income =
+Total Employment Income + Other Assessable Income.
+
+Taxable Income =
+Total Assessable Income - Eligible Deductions - Applicable Personal Relief.
+
+Tax Payable =
+Calculate according to the applicable annual progressive tax slab system.
+
+Final Balance =
+Tax Payable - Eligible APIT / Tax Credits / Payments.
+
+If Final Balance is positive:
+Display the remaining amount payable.
+
+If Final Balance is negative:
+Display the potential refund amount.
+
+If Final Balance is zero:
+Display No Balance Tax.
+
+### IMPORTANT TAX LAW REQUIREMENT
+
+Do not hardcode random tax percentages or assume that ITFP uses a fixed 18% rate.
+
+Research and verify the official Sri Lankan Inland Revenue Department (IRD) tax rules for each supported Assessment Year.
+
+Use official IRD sources wherever available.
+
+For every assessment year, maintain a separate configurable tax rules record containing:
+
+- Assessment Year.
+- Personal Relief.
+- Tax Slab Thresholds.
+- Applicable Tax Rates.
+- Qualifying Deductions.
+- Tax Credits.
+- Relevant Conditions.
+- Effective Dates.
+- Official Source URL.
+- Last Verified Date.
+
+Do not apply one assessment year's tax slabs to another year.
+
+If official tax rules cannot be verified, do not invent them. Mark the tax configuration as requiring verification and prevent the system from presenting an unverified calculation as final.
+
+Implement the tax calculation engine in reusable JavaScript/Cloud Functions modules with proper unit tests.
+
+Show a clear calculation breakdown so staff can understand how the final amount was calculated.
+
+Include an assessment-year-specific calculation disclaimer.
+
+All financial calculations must use precise decimal or integer-based currency arithmetic to avoid floating-point errors.
+
+## 10. APIT Details
+
+Provide a manual input field for:
+
+APIT Deducted.
+
+This represents tax already deducted by the employer.
+
+Allow staff to enter the amount using the employer's relevant tax certificate and supporting records.
+
+Validate that the amount is numeric and non-negative.
+
+Automatically update:
+
+- Remaining Tax Payable.
+- Potential Refund.
+- Final Tax Position.
+
+Do not calculate APIT as a fixed percentage without verified rules.
+
+## 11. Document Management
+
+Create a separate document upload section.
+
+Required document categories:
+
+1. T10 Certificate.
+2. Salary Slips.
+3. EPF Statement.
+4. Other Supporting Documents.
+
+Features:
+
+- Upload PDF files.
+- Upload JPG and PNG images.
+- Display uploaded file names.
+- Show file size.
+- Allow staff to preview supported files.
+- Allow staff to download documents.
+- Allow authorized users to delete documents before filing is locked.
+- Validate file types.
+- Limit file sizes using a configurable setting.
+- Store files in Firebase Storage.
+- Store file metadata and references in Firestore.
+
+T10 must be treated as a mandatory document according to the requested business workflow.
+
+If T10 is missing, display a warning and prevent filing completion.
+
+Keep the T10 requirement configurable because document requirements may vary by assessment year and applicable filing rules.
+
+## 12. ITFP Filing Workflow
+
+Implement the following filing statuses:
+
+- Draft
+- Pending
+- In Progress
+- Completed
+- Filed
+
+Workflow:
+
+1. Staff creates a customer filing record.
+2. Staff enters customer details.
+3. Staff enters employment details.
+4. Staff enters income information.
+5. System calculates tax automatically.
+6. Staff uploads required documents.
+7. Staff reviews the calculation.
+8. Staff saves the filing.
+9. Staff completes the filing process.
+10. Filing is marked as Filed after the actual filing has been confirmed.
+
+IMPORTANT:
+
+Saving a form must NOT automatically mean the tax return has been filed.
+
+Keep Completed and Filed as separate statuses.
+
+Store:
+- Created Date.
+- Last Updated Date.
+- Completed Date.
+- Filed Date.
+- Assessment Year.
+- Filing Reference Number (if available).
+
+## 13. Filing Form Validation
+
+Implement strong frontend and backend validation.
+
+### Mandatory Validation
+
+- Full Name.
+- NIC Number.
+- TIN Number.
+- Assessment Year.
+- Employer Name.
+- Required income details.
+- Mandatory documents before filing completion.
+
+### Numeric Validation
+
+Salary, allowances, bonus, APIT and deduction fields must accept only valid non-negative monetary values.
+
+Prevent:
+- Letters.
+- Invalid special characters.
+- Negative amounts.
+- Invalid decimal formats.
+
+### Business Logic Validation
+
+- Gross employment income must equal the sum of its components.
+- Employer start date cannot be after the end date.
+- Employment period must be consistent with the entered dates.
+- APIT cannot be negative.
+- Taxable income cannot be negative.
+- Deductions cannot exceed permitted limits.
+- Refund and balance payable must never both be positive.
+- Do not permit filing completion when required documents are missing.
+
+### Duplicate Detection
+
+Before creating a filing, check whether the same TIN and Assessment Year already have a filing record.
+
+If a duplicate exists, display:
+
+"Duplicate Entry – An ITFP filing already exists for this TIN and Assessment Year."
+
+Offer the option to open the existing filing instead of creating another.
+
+Use a server-side duplicate check and a deterministic unique filing key to prevent simultaneous duplicate creation.
+
+## 14. Search and Customer List
+
+Create a complete customer list.
+
+Display:
+
+- Customer Name.
+- NIC Number.
+- TIN Number.
+- Employer Name.
+- Assessment Year.
+- Tax Payable.
+- Refund Amount.
+- Filing Status.
+- Last Updated.
+
+Search must support:
+
+- Customer Name.
+- NIC Number.
+- TIN Number.
+- Employer Name.
+
+Include filters for:
+
+- Assessment Year.
+- Filing Status.
+- Employer.
+- Tax Payable / Refund.
+
+Add pagination and sorting.
+
+## 15. Customer Filing History
+
+This feature is very important.
+
+When staff clicks a customer, display their complete filing history.
+
+Example:
+
+Customer: ABC Customer
+
+| Assessment Year | Taxable Income | Tax Payable | APIT | Balance | Status |
+| 2024/2025 | Previous record | Previous record | Previous record | Previous record | Filed |
+| 2025/2026 | Current record | Current record | Current record | Current record | Pending |
+
+The above is only an example layout, not real tax data.
+
+Features:
+
+- Display all previous assessment years.
+- View individual filing details.
+- Compare year-to-year income.
+- Compare annual tax payable.
+- View previous documents where authorized.
+- Display filing dates and status.
+- Never overwrite previous year's filing data when creating a new assessment year record.
+
+## 16. Auto-Save Functionality
+
+Implement automatic saving while staff fills in the form.
+
+Requirements:
+
+- Save changes after a short debounce period.
+- Display Saving...
+- Display Saved successfully.
+- Display Save failed when an error occurs.
+- Recover the latest saved data when reopening a form.
+- Prevent accidental data loss during page refresh.
+- Avoid unnecessary Firestore writes.
+- Maintain server-side updated timestamps.
+
+Do not save incomplete data as a Filed record.
+
+## 17. Read-Only Locking
+
+Once a filing is marked Completed or Filed, normal editing must be disabled according to the configured workflow.
+
+Requirements:
+
+- Disable input fields.
+- Disable normal edit buttons.
+- Display a Locked status.
+- Allow viewing and downloading permitted records.
+- Preserve the original calculation and filing information.
+- Maintain an audit log.
+
+Provide an Admin-only unlock/correction mechanism through a properly protected server-side process.
+
+Do not expose an admin secret in frontend code.
+
+Because this application has no login, document the additional internal access controls required to enforce admin-only operations.
+
+## 18. Staff Remarks and Notes
+
+Provide a remarks section for each filing.
+
+Features:
+
+- Add staff notes.
+- Save timestamps.
+- Display previous notes.
+- Preserve note history.
+- Do not silently overwrite old remarks.
+
+## 19. Reports Module
+
+Create reports based on real Firestore data.
+
+Include:
+
+- Assessment Year-wise Filing Report.
+- Total Customer Report.
+- Pending Filing Report.
+- Completed Filing Report.
+- Filed Return Report.
+- Total Tax Payable Report.
+- Refund Report.
+- Employer-wise Filing Summary.
+
+Allow filtering by Assessment Year.
+
+Provide CSV export.
+
+Only show values derived from actual records.
+
+## 20. Firestore Database Structure
+
+Use a clean and scalable database design.
+
+Suggested collections:
+
+1. customers
+2. filings
+3. employmentDetails
+4. incomeDetails
+5. taxCalculations
+6. taxRules
+7. documents
+8. staffNotes
+9. auditLogs
+10. systemSettings
+
+Suggested filing structure:
+
+filings/{filingId}
+
+- customerId
+- assessmentYear
+- tin
+- nic
+- status
+- employmentDetails
+- incomeDetails
+- deductions
+- taxCalculation
+- apitDeducted
+- balanceTax
+- refundAmount
+- documentReferences
+- remarks
+- createdAt
+- updatedAt
+- completedAt
+- filedAt
+- filingReferenceNumber
+
+You may normalize these collections into separate documents where appropriate.
+
+Avoid unnecessary duplication.
+
+Use Firestore transactions or server-side operations for important updates.
+
+## 21. Application Design and User Experience
+
+The dashboard must be professional and easy for office staff to use.
+
+Use:
+
+- Responsive sidebar.
+- Clean dashboard cards.
+- Modern tables.
+- Search and filtering.
+- Step-by-step filing form.
+- Clear field labels.
+- Helpful placeholders.
+- Validation messages below the relevant fields.
+- Confirmation dialogs.
+- Toast notifications.
+- Loading indicators.
+- Empty states.
+- Error handling.
+
+### Filing Form Layout
+
+Divide the filing form into clear steps:
+
+Step 1 – Customer Details
+
+Step 2 – Employment Details
+
+Step 3 – Income Details
+
+Step 4 – Deductions and Reliefs
+
+Step 5 – Tax Calculation
+
+Step 6 – Document Upload
+
+Step 7 – Review and Submit
+
+Show a progress indicator.
+
+Allow staff to navigate between steps without losing saved data.
+
+Display the automatic tax calculation summary prominently.
+
+Use LKR (Sri Lankan Rupees) for all monetary values.
+
+## 22. Error Handling and Security
+
+Implement:
+
+- Firestore error handling.
+- Firebase Storage error handling.
+- Form validation.
+- Duplicate record protection.
+- Upload validation.
+- Safe file access.
+- Audit logging.
+- Server-side calculation validation.
+- Firestore security rules.
+- Storage security rules.
+- Input sanitization.
+- Safe handling of customer personal information.
+
+Never put Firebase Admin SDK credentials or secret keys in frontend files.
+
+Do not use unrestricted public read/write Firestore rules in production.
+
+## 23. Testing Requirements
+
+Create test cases for:
+
+- Customer creation.
+- NIC validation.
+- TIN validation.
+- Duplicate TIN and Assessment Year.
+- Multiple employers.
+- Gross salary calculation.
+- Taxable income calculation.
+- Assessment Year-specific tax slabs.
+- APIT calculation.
+- Refund calculation.
+- Missing T10 document.
+- File upload validation.
+- Auto-save.
+- Filing status transitions.
+- Read-only locking.
+- Customer history.
+- Search and filtering.
+
+Test both valid and invalid inputs.
+
+Use realistic test data but do not use real customer personal information.
+
+## 24. Final Project Deliverables
+
+I need a complete working project, not just a UI design or sample code.
+
+Provide:
+
+1. Complete React source code.
+2. Firebase integration.
+3. Firestore database structure.
+4. Firebase Storage integration.
+5. Firebase security rules.
+6. Cloud Functions source code if required.
+7. Complete CSS styling.
+8. Reusable React components.
+9. Working dashboard.
+10. Working ITFP filing form.
+11. Working tax calculation module.
+12. Document upload system.
+13. Filing history.
+14. Search and filtering.
+15. Reports.
+16. Validation and testing.
+17. README.md with setup instructions.
+18. .env.example.
+19. Firebase configuration instructions.
+20. ZIP file containing the complete project.
+
+### ZIP Requirements
+
+Create a ZIP file named:
+
+ITFP-STAFF-DASHBOARD.zip
+
+The ZIP must contain the complete project folder.
+
+Exclude:
+- node_modules
+- .git
+- Private credentials.
+- Real customer data.
+- Unnecessary cache files.
+
+Include all required source files and configuration templates.
+
+### Local Setup Instructions
+
+The README must explain:
+
+1. How to extract the ZIP.
+2. How to open the project in VS Code.
+3. How to install dependencies.
+4. How to configure Firebase.
+5. How to configure environment variables.
+6. How to start the React application.
+7. How to connect Firestore.
+8. How to configure Firebase Storage.
+9. How to deploy the application.
+
+The application must run using:
+
+npm install
+
+npm run dev
+
+### Final Important Instructions
+
+- Do not give me only a project plan.
+- Do not give me only screenshots.
+- Do not give me incomplete sample components.
+- Do not use fake Firebase integration.
+- Do not hardcode fake dashboard statistics.
+- Do not invent Sri Lankan tax rates.
+- Do not mix VTF monthly filing logic with ITFP annual filing logic.
+- Do not add login or registration screens.
+- Do not copy the previous CRP project's business logic.
+- Do not remove important features to simplify development.
+- Ensure all buttons, forms, filters, calculations, uploads and navigation work.
+- Maintain clean code and a professional UI.
+
+First inspect all requirements and prepare the complete project architecture. Then implement the application module by module, test it, fix errors, and finally package the complete working project into the requested ZIP file.
+
+If any tax law, deduction, relief, or document requirement is uncertain, clearly identify it rather than inventing a rule.
+
+**FINAL OUTPUT: A fully functional React + Firebase ITFP Staff Dashboard with the requested dark charcoal, emerald and gold theme, delivered as ITFP-STAFF-DASHBOARD.zip.**

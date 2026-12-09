@@ -1,0 +1,3 @@
+:root { --bg:#0B0F19; --panel:#111827; --gold:#EAB308; --emerald:#10B981; --cyan:#22D3EE; --text:#F8FAFC; --muted:#94A3B8; --err:#F87171; }
+body { background: var(--bg); color: var(--text); }
+.itfp-card { background: var(--panel); border-radius: 12px; padding: 16px; }

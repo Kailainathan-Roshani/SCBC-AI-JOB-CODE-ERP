@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DIVISIONS } from '../data/jobCodes.js';
-import { CRP_URL } from '../config.js';
+import { CRP_URL, ITFA_URL, F20_URL } from '../config.js';
 
 const TOTAL = DIVISIONS.reduce((n, d) => n + d.codes.length, 0);
 
@@ -51,7 +51,15 @@ export default function Sidebar({ user, page, code, open, onClose, onLogout }) {
               </div>
               <div className="side-codes">
                 {d.codes.map((c) => (
-                  c === 'CRP'
+                  c === 'F03'
+                    ? <a key={c} href="#/f03" className={page === 'f03' ? 'active' : ''}>{c}</a>
+                    : c === 'F20'
+                    ? <a key={c} href="#/f20" className={page === 'f20' ? 'active' : ''}>{c}</a>
+                    : c === 'ITFA'
+? <a key={c} href={ITFA_URL} target="_blank" rel="noopener noreferrer">{c}</a>
+                    : c === 'ITFP'
+                    ? <a key={c} href="#/itfp" className={page === 'itfp' ? 'active' : ''}>{c}</a>
+                    : c === 'CRP'
                     // CRP is its own project: open it directly in a new tab
                     ? <a key={c} href={CRP_URL} target="_blank" rel="noopener noreferrer">{c}</a>
                     : <a key={c} href={`#/jobs/${c}`}
@@ -74,3 +82,6 @@ export default function Sidebar({ user, page, code, open, onClose, onLogout }) {
     </>
   );
 }
+
+
+

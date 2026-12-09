@@ -15,5 +15,15 @@ service firebase.storage {
       allow read: if isStaff();
       allow create: if isStaff() && okFile();
     }
+    match /itfp/{filingId}/{category}/{file} {
+      allow read: if isStaff();
+      allow create: if isStaff() && okFile();
+      allow delete: if isStaff();
+    }
+    match /f03/{applicationId}/{category}/{file} {
+      allow read: if isStaff();
+      allow create: if isStaff() && okFile();
+      allow delete: if isStaff();
+    }
   }
 }

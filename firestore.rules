@@ -27,5 +27,73 @@ service cloud.firestore {
       allow read, create, update: if isStaff();
       allow delete: if isAdmin();
     }
+    match /itfp_customers/{id} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+    match /itfp_filings/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && !(request.resource.data.status in ['Completed', 'Filed']);
+      // Once Completed or Filed, only an Admin can unlock or edit; staff may only mark Completed -> Filed without altering calculated amounts.
+      allow update: if isAdmin()
+        || (isStaff() && !(resource.data.status in ['Completed', 'Filed']))
+        || (isStaff()
+            && resource.data.status == 'Completed'
+            && request.resource.data.status == 'Filed'
+            && request.resource.data.tin == resource.data.tin
+            && request.resource.data.assessmentYear == resource.data.assessmentYear
+            && request.resource.data.taxPayable == resource.data.taxPayable);
+      allow delete: if isAdmin();
+    }
+    match /itfp_filingKeys/{keyId} {
+      allow read, create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+    match /itfp_documents/{id} {
+      allow read, create, delete: if isStaff();
+    }
+    match /itfp_staffNotes/{id} {
+      allow read, create: if isStaff();
+    }
+    match /itfp_taxRules/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /itfp_auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if isStaff();
+    }
+    match /itfp_systemSettings/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /f03Applications/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.currentStatus == 'Draft'
+        && request.resource.data.isDeleted == false;
+      allow update: if isAdmin()
+        || (isStaff()
+            && resource.data.isDeleted != true
+            && request.resource.data.isDeleted != true
+            && !(resource.data.currentStatus in ['Approved', 'Rejected', 'Completed'])
+            && !(request.resource.data.currentStatus in ['Approved', 'Rejected', 'Completed']));
+      allow delete: if isAdmin();
+    }
+    match /f03ApplicationKeys/{keyId} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin()
+        || (isStaff() && get(/databases/$(database)/documents/f03Applications/$(resource.data.docId)).data.currentStatus == 'Draft');
+    }
+    match /f03Documents/{id} {
+      allow read, create, update, delete: if isStaff();
+    }
+    match /f03Remarks/{id} {
+      allow read, create: if isStaff();
+    }
+    match /applicationHistory/{id} {
+      allow read, create: if isStaff();
+    }
   }
 }

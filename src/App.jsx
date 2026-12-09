@@ -3,6 +3,8 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import Home from './pages/Home.jsx';
+import ITFPHost from './modules/itfp/ITFPHost.jsx';
+import F03Host from './modules/f03/F03Host.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Jobs from './pages/Jobs.jsx';
 import Clients from './pages/Clients.jsx';
@@ -59,6 +61,8 @@ export default function App() {
     } catch { /* ignore */ }
     const [p, id] = path;
     if (p === 'jobs' && id) logActivity(user.uid, 'job', `Viewed Job Code: ${id}`);
+    if (p === 'itfp') logActivity(user.uid, 'job', 'Opened Job Code: ITFP');
+    if (p === 'f03') logActivity(user.uid, 'job', 'Opened Job Code: F03');
     if (p === 'sop') logActivity(user.uid, 'sop', 'Accessed SOP Documents');
     if (p === 'clients') logActivity(user.uid, 'clients', 'Viewed Clients List');
   }, [user, path]);
@@ -71,6 +75,8 @@ export default function App() {
 
   let view = <Dashboard user={user} />;
   if (page === 'jobs') view = <Jobs user={user} code={id} />;
+  if (page === 'itfp') view = <ITFPHost user={user} subPath={path.slice(1)} />;
+  if (page === 'f03') view = <F03Host user={user} subPath={path.slice(1)} />;
   if (page === 'clients') view = <Clients user={user} />;
   if (page === 'crp') view = <Registrations user={user} id={id} />;
   if (page === 'staff' && user.role === 'admin') view = <Staff user={user} />;
@@ -144,3 +150,4 @@ function Soon({ title }) {
 function Profile({ user }) {
   return <div className="panel"><h2>Profile</h2><p><b>{user.name}</b></p><p className="muted">{user.role}</p></div>;
 }
+

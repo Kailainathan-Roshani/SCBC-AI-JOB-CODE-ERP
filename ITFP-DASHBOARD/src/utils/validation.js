@@ -1,0 +1,4 @@
+export function validateNIC(nic) { const v=(nic||'').trim().toUpperCase(); if(/^\d{9}[VX]$/.test(v)) return {valid:true,normalized:v}; if(/^\d{12}$/.test(v)) return {valid:true,normalized:v}; return {valid:false,normalized:v,message:'NIC must be 9 digits + V/X or 12 digits.'}; }
+export function validateTIN(tin) { const v=(tin||'').trim(); if(/^\d{9}$/.test(v)) return {valid:true,normalized:v}; return {valid:false,normalized:v,message:'TIN must be 9 digits.'}; }
+export function toNumber(v){const n=Number(String(v).replace(/,/g,'').trim());return isNaN(n)?0:n;}
+export function money(n){return (Math.round(n*100)/100).toFixed(2);}

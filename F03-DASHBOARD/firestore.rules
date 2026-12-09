@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// ============================================================================
+//  F03 DASHBOARD – FIRESTORE RULES  (DEVELOPMENT / CONTROLLED-ENVIRONMENT ONLY)
+//
+//  This app has NO login, so Firestore cannot tell staff from anyone else.
+//  Any rule that lets the app work lets ANYONE who has your project's public web
+//  config read and write these two collections. These rules therefore:
+//    • only open the collections the app uses; everything else is denied
+//    • forbid hard deletes (the app only soft-deletes)
+//    • check the shape of what is written
+//    • EXPIRE on the date below, so a forgotten dev project does not stay open
+//  Do NOT use real client data with these rules on an internet-reachable project.
+//  See README.md ("Security limitations") for the safe ways to go live.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Extend deliberately (and consciously) when you still need development access.
+    function accessWindowOpen() {
+      return request.time < timestamp.date(2027, 1, 6);
+    }
+
+    function validApp(d) {
+      return d.keys().hasOnly([
+          'status', 'company', 'nameChange', 'directors', 'roc', 'remarks', 'documents',
+          'applicationDate', 'refNo', 'createdBy', 'updatedBy', 'deleted', 'deletedAt', 'createdAt', 'updatedAt'
+        ])
+        && d.status in [
+          'Draft', 'Awaiting ROC Prior Approval', 'Prior Approval Received', 'Special Resolution Passed',
+          'Submitted to ROC', 'Resubmission Required', 'Approved', 'Rejected', 'Completed'
+        ]
+        && d.company is map && d.nameChange is map && d.roc is map && d.remarks is map
+        && d.directors is list && d.documents is list
+        && d.deleted is bool
+        && d.company.name is string && d.company.name.size() > 0 && d.company.name.size() <= 300;
+    }
+
+    match /f03Applications/{applicationId} {
+      allow read: if accessWindowOpen();
+      allow create: if accessWindowOpen() && validApp(request.resource.data);
+      allow update: if accessWindowOpen() && validApp(request.resource.data)
+                    && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;                       // soft delete only
+    }
+
+    match /applicationHistory/{entryId} {
+      allow read: if accessWindowOpen();
+      allow create: if accessWindowOpen()
+                    && request.resource.data.keys().hasOnly([
+                         'applicationId', 'companyName', 'action', 'description',
+                         'previousStatus', 'newStatus', 'staffId', 'staffName', 'createdAt'])
+                    && request.resource.data.applicationId is string
+                    && request.resource.data.description is string;
+      allow update, delete: if false;               // history is append-only
+    }
+
+    // Staff directory (not accounts). Never deleted – staff are deactivated instead.
+    match /staff/{staffId} {
+      allow read: if accessWindowOpen();
+      allow create: if accessWindowOpen() && request.resource.data.status == 'Active'
+                    && request.resource.data.fullName is string && request.resource.data.fullName.size() > 0
+                    && request.resource.data.keys().hasOnly([
+                         'fullName', 'employeeId', 'designation', 'phone', 'email', 'status', 'dateAdded', 'createdAt', 'updatedAt']);
+      allow update: if accessWindowOpen() && request.resource.data.status in ['Active', 'Inactive']
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'fullName', 'employeeId', 'designation', 'phone', 'email', 'status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Audit log: append-only. WITHOUT AUTHENTICATION IT IS NOT TAMPER-PROOF – anyone with the project config can
+    // create entries claiming to be any staff member. It records who was *selected*, not who was verified.
+    match /auditLogs/{auditId} {
+      allow read: if accessWindowOpen();
+      allow create: if accessWindowOpen()
+                    && request.resource.data.keys().hasOnly([
+                         'staffId', 'staffName', 'action', 'applicationId', 'companyName', 'description',
+                         'previousValue', 'newValue', 'changes', 'createdAt'])
+                    && request.resource.data.action is string && request.resource.data.description is string;
+      allow update, delete: if false;
+    }
+
+    // In-app notifications: may be marked read or cleared; content cannot be edited.
+    match /notifications/{noteId} {
+      allow read: if accessWindowOpen();
+      allow create: if accessWindowOpen()
+                    && request.resource.data.keys().hasOnly([
+                         'type', 'title', 'message', 'applicationId', 'companyName', 'read', 'createdBy', 'createdAt'])
+                    && request.resource.data.read == false;
+      allow update: if accessWindowOpen() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if accessWindowOpen();
+    }
+
+    // Office settings ("main") plus reference-number / staff-ID counters.
+    match /f03Settings/{docId} {
+      allow read: if accessWindowOpen();
+      allow create, update: if accessWindowOpen() && (
+        (docId == 'main' && request.resource.data.keys().hasOnly([
+           'statusLabels', 'companyTypes', 'docChecklist', 'maxFileMb', 'regPrefixes', 'refFormat', 'updatedAt', 'updatedBy']))
+        || (docId != 'main' && request.resource.data.keys().hasOnly(['next']) && request.resource.data.next is int));
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

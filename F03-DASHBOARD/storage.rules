@@ -1,0 +1,10 @@
+rules_version = '2';
+// Firebase Storage is intentionally NOT used. Supporting documents (which include NIC copies) are kept
+// in the browser's IndexedDB, because without login there is no way to make Storage objects private.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -95,5 +95,26 @@ service cloud.firestore {
     match /applicationHistory/{id} {
       allow read, create: if isStaff();
     }
+        // ---------------- F20 ----------------
+    match /f20_applications/{id} {
+      allow read: if isAdmin() || (isStaff() && resource.data.createdBy == request.auth.uid);
+      allow create: if isStaff()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'Draft';
+      allow update: if isAdmin() || (isStaff() && resource.data.createdBy == request.auth.uid);
+      allow delete: if isAdmin()
+        || (isStaff() && resource.data.createdBy == request.auth.uid && resource.data.status == 'Draft');
+
+      match /history/{hid} {
+        allow read, create: if isStaff();
+      }
+    }
+    match /f20_activity/{id} {
+      allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isStaff();
+    }
+    match /counters/{id} {
+      allow read, write: if isStaff() && id.matches('f20_.*');
+    }
   }
 }

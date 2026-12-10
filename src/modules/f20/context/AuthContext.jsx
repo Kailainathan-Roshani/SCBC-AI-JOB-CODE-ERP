@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "../firebase/firebase.js";
@@ -10,7 +10,7 @@ const AuthContext = createContext({
   loading: true,
 });
 
-export function AuthProvider({ children }) {
+export function AuthProvider({ children, hostUser = null }) {
   const [state, setState] = useState({
     user: null,
     role: null,
@@ -19,6 +19,8 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
+    if (hostUser) return undefined;
+
     if (!isFirebaseConfigured || !auth || !db) {
       setState({ user: null, role: null, profile: null, loading: false });
       return undefined;
@@ -33,7 +35,7 @@ export function AuthProvider({ children }) {
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         const profile = snap.exists() ? snap.data() : null;
-        console.log("F20 AUTH CHECK:", {
+                console.log("F20 AUTH CHECK:", {
           uid: user.uid,
           documentExists: snap.exists(),
           role: profile?.role,
@@ -55,9 +57,30 @@ export function AuthProvider({ children }) {
         setState({ user, role: null, profile: null, loading: false });
       }
     });
-  }, []);
+  }, [hostUser]);
 
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+  // Dashboard already logged the user in, so use that user directly.
+  const hostState = useMemo(() => {
+    if (!hostUser) return null;
+    const valid =
+      hostUser.active !== false && ["staff", "admin"].includes(hostUser.role);
+    return {
+      user: {
+        uid: hostUser.uid,
+        email: hostUser.email || "",
+        displayName: hostUser.name || hostUser.displayName || "",
+      },
+      role: valid ? hostUser.role : null,
+      profile: hostUser,
+      loading: false,
+    };
+  }, [hostUser]);
+
+  return (
+    <AuthContext.Provider value={hostState || state}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => useContext(AuthContext);

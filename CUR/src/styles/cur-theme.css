@@ -1,0 +1,73 @@
+/* CUR Module Theme — scoped classes matching SCBC Unified 35-Module Portal (Bootstrap 5.3) */
+
+[data-bs-theme="dark"] .cur-shell {
+  --cur-bg: #0b0f19;
+  --cur-panel: rgba(17, 24, 39, 0.88);
+  --cur-panel-cap: rgba(21, 29, 43, 0.92);
+  --cur-line: rgba(148, 163, 184, 0.18);
+  --cur-grid: rgba(148, 163, 184, 0.06);
+  --cur-gold: #eab308;
+  --cur-emerald: #10b981;
+
+  color: #f1f5f9;
+  background:
+    radial-gradient(900px 500px at 88% -10%, rgba(16, 185, 129, 0.12), transparent 60%),
+    radial-gradient(700px 420px at -5% 12%, rgba(234, 179, 8, 0.09), transparent 60%),
+    linear-gradient(var(--cur-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, var(--cur-grid) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--cur-bg);
+}
+
+.cur-topbar {
+  background: rgba(11, 15, 25, 0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.cur-sidebar {
+  background: rgba(11, 15, 25, 0.74);
+  backdrop-filter: blur(14px);
+  border-right: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.cur-sidebar .nav-link {
+  color: #94a3b8;
+  border-radius: 0.6rem;
+}
+
+.cur-sidebar .nav-link:hover {
+  color: #f8fafc;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.cur-sidebar .nav-link.active {
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde047;
+  border-left: 3px solid #eab308;
+}
+
+.cur-shell .card {
+  background: rgba(17, 24, 39, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 0.85rem;
+}
+
+.cur-shell .card-header {
+  background: rgba(21, 29, 43, 0.92);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.cur-shell .table thead th {
+  color: #94a3b8;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cur-shell .display-6 {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

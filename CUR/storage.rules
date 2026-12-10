@@ -1,0 +1,74 @@
+rules_version = '2';
+// CUR (Customs Registration) Module Firebase Storage Security Rules.
+// Files live at cur_documents/{applicationId}/{documentKey}/{timestamp}_{sanitizedFileName}.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userData() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (!('active' in userData()) || userData().active != false);
+    }
+
+    function roleOf() {
+      return userData().role;
+    }
+
+    function application(appId) {
+      return firestore.get(/databases/(default)/documents/cur_applications/$(appId)).data;
+    }
+
+    function applicationExists(appId) {
+      return firestore.exists(/databases/(default)/documents/cur_applications/$(appId));
+    }
+
+    function isOwnerOf(appId) {
+      return isActiveUser()
+        && roleOf() == 'staff'
+        && applicationExists(appId)
+        && application(appId).createdBy == request.auth.uid;
+    }
+
+    function validDocumentKey(documentKey) {
+      return documentKey in [
+        'businessRegistration',
+        'form1Or20',
+        'nicPassport',
+        'tinCertificate',
+        'vatCertificate',
+        'bankConfirmation',
+        'addressProof'
+      ];
+    }
+
+    function validFile(fileName) {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png')
+        && fileName.matches('.*\\.([pP][dD][fF]|[jJ][pP][gG]|[jJ][pP][eE][gG]|[pP][nN][gG])$');
+    }
+
+    match /cur_documents/{applicationId}/{documentKey}/{fileName} {
+      allow read: if isActiveUser()
+        && applicationExists(applicationId)
+        && (roleOf() == 'admin' || isOwnerOf(applicationId));
+
+      allow create, update: if isOwnerOf(applicationId)
+        && validDocumentKey(documentKey)
+        && application(applicationId).status in ['Draft', 'Correction Required']
+        && validFile(fileName);
+
+      allow delete: if isOwnerOf(applicationId)
+        && validDocumentKey(documentKey)
+        && application(applicationId).status in ['Draft', 'Correction Required'];
+    }
+  }
+}

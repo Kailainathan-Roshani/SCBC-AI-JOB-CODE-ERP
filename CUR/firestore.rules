@@ -1,0 +1,401 @@
+
+rules_version = '2';
+// CUR (Customs Registration) Module Firestore Security Rules.
+// When integrating into the Unified 35-Module Portal, merge these match blocks into the portal's firestore.rules.
+// Roles live in users/{uid}.role ('staff' | 'admin'). Only Admin SDK / Firebase Console may write users/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function isActiveUser(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && userDoc(uid).data.get('active', false) == true;
+    }
+
+    function roleOf(uid) {
+      return userDoc(uid).data.get('role', null);
+    }
+
+    function isStaff() {
+      return signedIn() && isActiveUser(request.auth.uid) && roleOf(request.auth.uid) == 'staff';
+    }
+
+    function isAdmin() {
+      return signedIn() && isActiveUser(request.auth.uid) && roleOf(request.auth.uid) == 'admin';
+    }
+
+    function nonEmpty(v) {
+      return v is string && v.matches('.*\\S.*');
+    }
+
+    // Existing portal user profile collection — strictly read-only to client for own UID.
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Atomic sequence counter for CUR-YYYY-XXXX reference numbers.
+    match /counters/{counterId} {
+      allow read: if isStaff() && counterId == 'cur_applications';
+      allow create: if isStaff()
+        && counterId == 'cur_applications'
+        && request.resource.data.keys().hasOnly(['year', 'value'])
+        && request.resource.data.year is int
+        && request.resource.data.year >= 2024
+        && request.resource.data.value == 1;
+      allow update: if isStaff()
+        && counterId == 'cur_applications'
+        && request.resource.data.keys().hasOnly(['year', 'value'])
+        && request.resource.data.year is int
+        && (
+          (request.resource.data.year == resource.data.year
+            && request.resource.data.value == resource.data.value + 1)
+          || (request.resource.data.year > resource.data.year
+            && request.resource.data.value == 1)
+        );
+    }
+
+    match /cur_applications/{applicationId} {
+
+      function isOwner() {
+        return isStaff() && resource.data.createdBy == request.auth.uid;
+      }
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function immutableBasePreserved() {
+        return request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.referenceNo == resource.data.referenceNo
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      function stamped() {
+        return immutableBasePreserved()
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.updatedBy == request.auth.uid;
+      }
+
+      function validPayment(p) {
+        return p is map
+          && p.status in ['Unpaid', 'Partial', 'Paid']
+          && (
+            p.status == 'Unpaid'
+            || (nonEmpty(p.date) && nonEmpty(p.receiptNo))
+          );
+      }
+
+      function hasValidSubmissionPayload(d) {
+        return d.applicantDetails is map
+          && d.applicantDetails.applicantType in [
+            'Sole Proprietorship',
+            'Private Limited Company',
+            'Partnership'
+          ]
+          && nonEmpty(d.applicantDetails.businessName)
+          && nonEmpty(d.applicantDetails.brPvNumber)
+          && nonEmpty(d.applicantDetails.registeredAddress)
+          && nonEmpty(d.applicantDetails.district)
+          && nonEmpty(d.applicantDetails.contactNumber)
+          && nonEmpty(d.applicantDetails.email)
+          && d.applicantDetails.registrationType in [
+            'Importer',
+            'Exporter',
+            'Both Importer & Exporter'
+          ]
+          && nonEmpty(d.applicantDetails.natureOfGoods)
+          && d.proprietorsDirectors is list
+          && d.proprietorsDirectors.size() >= 1
+          && d.taxBankDetails is map
+          && nonEmpty(d.taxBankDetails.tinNumber)
+          && nonEmpty(d.taxBankDetails.bankName)
+          && nonEmpty(d.taxBankDetails.branchName)
+          && nonEmpty(d.taxBankDetails.accountNumber)
+          && nonEmpty(d.taxBankDetails.accountType)
+          && d.documents is map
+          && d.documents.businessRegistration is list
+          && d.documents.businessRegistration.size() >= 1
+          && d.documents.nicPassport is list
+          && d.documents.nicPassport.size() >= 1
+          && d.documents.tinCertificate is list
+          && d.documents.tinCertificate.size() >= 1
+          && d.documents.bankConfirmation is list
+          && d.documents.bankConfirmation.size() >= 1
+          && (
+            d.applicantDetails.applicantType != 'Private Limited Company'
+            || (d.documents.form1Or20 is list && d.documents.form1Or20.size() >= 1)
+          )
+          && (
+            !('vatNumber' in d.taxBankDetails)
+            || !nonEmpty(d.taxBankDetails.vatNumber)
+            || (d.documents.vatCertificate is list && d.documents.vatCertificate.size() >= 1)
+          )
+          && d.fees is map
+          && d.fees.governmentFee is number
+          && d.fees.governmentFee >= 0
+          && d.fees.serviceFee is number
+          && d.fees.serviceFee >= 0
+          && validPayment(d.payment);
+      }
+
+      allow read: if isAdmin() || isOwner();
+
+      allow create: if isStaff()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'Draft'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.referenceNo is string
+        && request.resource.data.referenceNo.matches('^CUR-[0-9]{4}-[0-9]{4,}$')
+        && request.resource.data.keys().hasOnly([
+          'referenceNo',
+          'status',
+          'createdBy',
+          'createdByName',
+          'createdAt',
+          'updatedAt',
+          'updatedBy',
+          'applicantDetails',
+          'proprietorsDirectors',
+          'taxBankDetails',
+          'documents',
+          'fees',
+          'payment'
+        ]);
+
+      // Staff owner edits allowed only in Draft or Correction Required.
+      // Allowed staff submissions: Draft -> Pending Verification, Correction Required -> Pending Verification.
+      function staffEdits() {
+        return isOwner()
+          && resource.data.status in ['Draft', 'Correction Required']
+          && stamped()
+          && changed().hasOnly([
+            'applicantDetails',
+            'proprietorsDirectors',
+            'taxBankDetails',
+            'documents',
+            'fees',
+            'payment',
+            'status',
+            'submittedAt',
+            'resubmittedAt',
+            'updatedAt',
+            'updatedBy'
+          ])
+          && (
+            (
+              request.resource.data.status == resource.data.status
+              && !changed().hasAny(['submittedAt', 'resubmittedAt'])
+            )
+            || (
+              resource.data.status == 'Draft'
+              && request.resource.data.status == 'Pending Verification'
+              && request.resource.data.submittedAt == request.time
+              && !changed().hasAny(['resubmittedAt'])
+              && hasValidSubmissionPayload(request.resource.data)
+            )
+            || (
+              resource.data.status == 'Correction Required'
+              && request.resource.data.status == 'Pending Verification'
+              && request.resource.data.resubmittedAt == request.time
+              && !changed().hasAny(['submittedAt'])
+              && hasValidSubmissionPayload(request.resource.data)
+            )
+          );
+      }
+
+      // Staff owner may keep payment tracking updated until application is Completed.
+      function staffPayment() {
+        return isOwner()
+          && resource.data.status != 'Completed'
+          && stamped()
+          && changed().hasOnly(['payment', 'updatedAt', 'updatedBy'])
+          && validPayment(request.resource.data.payment);
+      }
+
+      // Staff owner Customs submission & completion tracking transitions.
+      function staffTracking() {
+        return isOwner()
+          && stamped()
+          && changed().hasOnly(['status', 'customsTracking', 'updatedAt', 'updatedBy'])
+          && request.resource.data.customsTracking is map
+          && (
+            (
+              resource.data.status == 'Ready for Customs Submission'
+              && request.resource.data.status == 'Submitted to Customs'
+              && nonEmpty(request.resource.data.customsTracking.submissionRef)
+              && nonEmpty(request.resource.data.customsTracking.submittedDate)
+            )
+            || (
+              resource.data.status == 'Submitted to Customs'
+              && request.resource.data.status == 'Pending Customs Approval'
+              && nonEmpty(request.resource.data.customsTracking.submissionRef)
+              && nonEmpty(request.resource.data.customsTracking.submittedDate)
+            )
+            || (
+              resource.data.status == 'Pending Customs Approval'
+              && request.resource.data.status == 'Completed'
+              && nonEmpty(request.resource.data.customsTracking.customsRegNo)
+              && nonEmpty(request.resource.data.customsTracking.completionDate)
+            )
+          );
+      }
+
+      // Admin / Senior Officer review transitions (Pending Verification -> Ready for Customs Submission | Correction Required).
+      // Admin cannot modify staff-owned application data.
+      function adminReview() {
+        return isAdmin()
+          && resource.data.status == 'Pending Verification'
+          && stamped()
+          && changed().hasOnly(['status', 'review', 'updatedAt', 'updatedBy'])
+          && request.resource.data.review is map
+          && request.resource.data.review.reviewedBy == request.auth.uid
+          && request.resource.data.review.reviewedAt == request.time
+          && (
+            request.resource.data.status == 'Ready for Customs Submission'
+            || (
+              request.resource.data.status == 'Correction Required'
+              && nonEmpty(request.resource.data.review.remarks)
+            )
+          );
+      }
+
+      allow update: if staffEdits() || staffPayment() || staffTracking() || adminReview();
+
+      allow delete: if isOwner() && resource.data.status == 'Draft';
+    }
+
+    // Append-only immutable audit history for CUR.
+    match /cur_activity/{activityId} {
+      function appPath() {
+        return /databases/$(database)/documents/cur_applications/$(request.resource.data.applicationId);
+      }
+
+      function appBefore() {
+        return get(appPath()).data;
+      }
+
+      function appAfter() {
+        return getAfter(appPath()).data;
+      }
+
+      function validStaffActionTransition(action, fromStatus, toStatus) {
+        return (action == 'APPLICATION_UPDATED' && fromStatus != 'Completed' && toStatus == fromStatus)
+          || (action in ['DOCUMENT_UPLOADED', 'DOCUMENT_REPLACED', 'DOCUMENT_DELETED']
+              && fromStatus in ['Draft', 'Correction Required']
+              && toStatus == fromStatus)
+          || (action == 'SUBMITTED_FOR_VERIFICATION'
+              && fromStatus == 'Draft'
+              && toStatus == 'Pending Verification')
+          || (action == 'RESUBMITTED_FOR_VERIFICATION'
+              && fromStatus == 'Correction Required'
+              && toStatus == 'Pending Verification')
+          || (action == 'SUBMITTED_TO_CUSTOMS'
+              && fromStatus == 'Ready for Customs Submission'
+              && toStatus == 'Submitted to Customs')
+          || (action == 'MARKED_PENDING_APPROVAL'
+              && fromStatus == 'Submitted to Customs'
+              && toStatus == 'Pending Customs Approval')
+          || (action == 'APPLICATION_COMPLETED'
+              && fromStatus == 'Pending Customs Approval'
+              && toStatus == 'Completed');
+      }
+
+      function validAdminActionTransition(action, fromStatus, toStatus) {
+        return fromStatus == 'Pending Verification'
+          && (
+            (action == 'CORRECTION_REQUESTED' && toStatus == 'Correction Required')
+            || (action == 'APPROVED_FOR_CUSTOMS' && toStatus == 'Ready for Customs Submission')
+          );
+      }
+
+      allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && request.resource.data.keys().hasOnly([
+          'applicationId',
+          'referenceNo',
+          'ownerUid',
+          'action',
+          'fromStatus',
+          'toStatus',
+          'remarks',
+          'performedBy',
+          'performedByName',
+          'performedByRole',
+          'timestamp'
+        ])
+        && nonEmpty(request.resource.data.applicationId)
+        && nonEmpty(request.resource.data.referenceNo)
+        && nonEmpty(request.resource.data.toStatus)
+        && request.resource.data.performedBy == request.auth.uid
+        && request.resource.data.performedByRole == roleOf(request.auth.uid)
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.action in [
+          'APPLICATION_CREATED',
+          'APPLICATION_UPDATED',
+          'DOCUMENT_UPLOADED',
+          'DOCUMENT_REPLACED',
+          'DOCUMENT_DELETED',
+          'SUBMITTED_FOR_VERIFICATION',
+          'CORRECTION_REQUESTED',
+          'RESUBMITTED_FOR_VERIFICATION',
+          'APPROVED_FOR_CUSTOMS',
+          'SUBMITTED_TO_CUSTOMS',
+          'MARKED_PENDING_APPROVAL',
+          'APPLICATION_COMPLETED'
+        ]
+        && appAfter().updatedBy == request.auth.uid
+        && appAfter().updatedAt == request.time
+        && appAfter().createdBy == request.resource.data.ownerUid
+        && appAfter().referenceNo == request.resource.data.referenceNo
+        && appAfter().status == request.resource.data.toStatus
+        && (
+          (
+            !exists(appPath())
+            && isStaff()
+            && request.resource.data.ownerUid == request.auth.uid
+            && request.resource.data.action == 'APPLICATION_CREATED'
+            && request.resource.data.fromStatus == null
+            && request.resource.data.toStatus == 'Draft'
+          )
+          || (
+            exists(appPath())
+            && appBefore().status == request.resource.data.fromStatus
+            && (
+              (
+                isStaff()
+                && appBefore().createdBy == request.auth.uid
+                && validStaffActionTransition(
+                  request.resource.data.action,
+                  request.resource.data.fromStatus,
+                  request.resource.data.toStatus
+                )
+              )
+              || (
+                isAdmin()
+                && validAdminActionTransition(
+                  request.resource.data.action,
+                  request.resource.data.fromStatus,
+                  request.resource.data.toStatus
+                )
+              )
+            )
+          )
+        );
+
+      allow update, delete: if false;
+    }
+  }
+}

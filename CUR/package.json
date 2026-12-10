@@ -1,0 +1,27 @@
+{
+  "name": "scbc-cur-module",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SCBC Unified 35-Module Portal — CUR (Customs Registration) Module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/modules/cur/__tests__/*.test.js src/auth/__tests__/*.test.js",
+    "test:rules": "firebase emulators:exec --only firestore,storage \"node --test firestore.rules.test.mjs storage.rules.test.mjs\""
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^15.38.1",
+    "vite": "^8.4.1"
+  }
+}

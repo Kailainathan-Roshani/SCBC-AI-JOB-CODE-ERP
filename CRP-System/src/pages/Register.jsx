@@ -1,6 +1,7 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import Layout from "../components/Layout.jsx";
 import { db } from "../firebase.js";
 import Step1Company from "./steps/Step1Company.jsx";
@@ -61,7 +62,8 @@ export default function Register() {
 
   const stepParam = searchParams.get("step");
   const activeStepNumber =
-    (stepParam && STEPS.find((s) => s.key === stepParam)?.number) || currentStep;
+    (stepParam && STEPS.find((s) => s.key === stepParam)?.number) ||
+    currentStep;
 
   useEffect(() => {
     setLastRegistrationId(id);
@@ -69,18 +71,23 @@ export default function Register() {
 
   useEffect(() => {
     let cancelled = false;
+
     async function loadRegistration() {
       setLoading(true);
       setLoadError("");
+
       const localRecord = getLocalRegistration(id);
 
       if (!isFirebaseConfigured() || id.startsWith("local-")) {
         const loadedFormData = localRecord?.formData || {};
+
         formDataRef.current = loadedFormData;
+
         setDocMeta({
           refNo: localRecord?.refNo || id,
           status: localRecord?.status || "draft",
         });
+
         setFormData(loadedFormData);
         setDocuments(localRecord?.documents || {});
         setDocumentNames(localRecord?.documentNames || {});
@@ -90,20 +97,29 @@ export default function Register() {
       }
 
       try {
+        if (!db) {
+          throw new Error("Firebase database is not initialized.");
+        }
+
         const snap = await withTimeout(
           getDoc(doc(db, "registrations", id)),
-          3000,
-          "Firestore load timed out"
+          15000,
+          "Firestore load timed out. Please check your connection."
         );
+
         if (cancelled) return;
+
         if (!snap.exists()) {
           if (localRecord) {
             const loadedFormData = localRecord.formData || {};
+
             formDataRef.current = loadedFormData;
+
             setDocMeta({
               refNo: localRecord.refNo || id,
               status: localRecord.status || "draft",
             });
+
             setFormData(loadedFormData);
             setDocuments(localRecord.documents || {});
             setDocumentNames(localRecord.documentNames || {});
@@ -111,32 +127,48 @@ export default function Register() {
           } else {
             setDocMeta({ refNo: id, status: "draft" });
           }
+
           setLoading(false);
           return;
         }
+
         const data = snap.data();
         const loadedFormData = data.formData || {};
+
         formDataRef.current = loadedFormData;
+
         setDocMeta({
           refNo: data.refNo || id,
           status: data.status || "draft",
         });
+
         setFormData(loadedFormData);
         setDocuments(data.documents || {});
         setDocumentNames(data.documentNames || {});
         setDocumentMeta(data.documentMeta || {});
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           const loadedFormData = localRecord?.formData || {};
+
           formDataRef.current = loadedFormData;
+
           setDocMeta({
             refNo: localRecord?.refNo || id,
             status: localRecord?.status || "draft",
           });
+
           setFormData(loadedFormData);
           setDocuments(localRecord?.documents || {});
           setDocumentNames(localRecord?.documentNames || {});
           setDocumentMeta(localRecord?.documentMeta || {});
+
+          if (!localRecord) {
+            setLoadError(
+              `Could not load registration from Firebase: ${
+                err?.message || "Unknown error"
+              }`
+            );
+          }
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -144,6 +176,7 @@ export default function Register() {
     }
 
     loadRegistration();
+
     return () => {
       cancelled = true;
     };
@@ -151,51 +184,82 @@ export default function Register() {
 
   useEffect(() => {
     return () => {
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
     };
   }, []);
 
   function showToast(message, type = "info") {
     setToast({ message, type });
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+
     toastTimerRef.current = setTimeout(() => {
       setToast(null);
-    }, 3200);
+    }, 4000);
   }
 
   async function persistFormData(extraFields = {}) {
-    if (!id) return { cloudSynced: false };
+    if (!id) {
+      throw new Error("Registration ID is missing.");
+    }
+
+    const currentFormData = formDataRef.current || {};
+
     const payload = {
       refNo: docMeta.refNo || id,
       status: docMeta.status || "draft",
-      formData: formDataRef.current,
-      companyName: formDataRef.current.companyName || "",
-      companyType: formDataRef.current.companyType || "",
+      formData: currentFormData,
+      companyName: currentFormData.companyName || "",
+      companyType: currentFormData.companyType || "",
       ...extraFields,
     };
 
+    // Save locally first, so data is not lost if cloud sync fails.
     saveLocalRegistration(id, payload);
 
     if (!isFirebaseConfigured() || id.startsWith("local-")) {
       return { cloudSynced: false };
     }
 
+    if (!db) {
+      throw new Error("Firebase database is not initialized.");
+    }
+
+    // Wait longer for Firestore instead of failing after 2.5 seconds.
     await withTimeout(
-      setDoc(doc(db, "registrations", id), payload, { merge: true }),
-      2500,
-      "Save timed out"
+      setDoc(
+        doc(db, "registrations", id),
+        {
+          ...payload,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      ),
+      15000,
+      "Firebase save timed out after 15 seconds. Please check your connection."
     );
+
     return { cloudSynced: true };
   }
 
   function scheduleAutoSave() {
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
     autoSaveTimerRef.current = setTimeout(async () => {
       try {
         await persistFormData();
-      } catch {
-        // Silent background auto-save failure; explicit save reports errors
+      } catch (err) {
+        console.error("Background auto-save failed:", err);
       }
     }, 800);
   }
@@ -206,6 +270,7 @@ export default function Register() {
       formDataRef.current = next;
       return next;
     });
+
     if (errors[field]) {
       setErrors((prev) => {
         const copy = { ...prev };
@@ -221,36 +286,56 @@ export default function Register() {
       formDataRef.current = next;
       return next;
     });
+
     setErrors((prev) => {
       const copy = { ...prev };
+
       for (const key of Object.keys(updates)) {
         delete copy[key];
       }
+
       return copy;
     });
   }
 
   function goToStep(stepNumber) {
     const clamped = Math.max(1, Math.min(STEPS.length, stepNumber));
+
     setCurrentStep(clamped);
+
     const stepObj = STEPS.find((s) => s.number === clamped);
-    if (stepObj) setSearchParams({ step: stepObj.key });
+
+    if (stepObj) {
+      setSearchParams({ step: stepObj.key });
+    }
   }
 
   async function handleSaveDraft() {
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
     setSaving(true);
+
     try {
-      const { cloudSynced } = await persistFormData({ status: "draft" });
-      setDocMeta((prev) => ({ ...prev, status: "draft" }));
+      const { cloudSynced } = await persistFormData({
+        status: "draft",
+      });
+
+      setDocMeta((prev) => ({
+        ...prev,
+        status: "draft",
+      }));
+
       showToast(
-        cloudSynced ? "Draft saved" : "Draft saved locally",
+        cloudSynced ? "Draft saved successfully to Firebase." : "Draft saved locally.",
         "success"
       );
     } catch (err) {
-      setDocMeta((prev) => ({ ...prev, status: "draft" }));
+      console.error("Draft save failed:", err);
+
       showToast(
-        err?.message || "Draft saved locally (cloud sync failed)",
+        err?.message || "Draft saved locally, but Firebase sync failed.",
         "error"
       );
     } finally {
@@ -259,15 +344,25 @@ export default function Register() {
   }
 
   async function handleSaveList(key, nextItems) {
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    const nextFormData = { ...formDataRef.current, [key]: nextItems };
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    const nextFormData = {
+      ...formDataRef.current,
+      [key]: nextItems,
+    };
+
     formDataRef.current = nextFormData;
     setFormData(nextFormData);
+
     try {
       await persistFormData();
     } catch (err) {
+      console.error("List save failed:", err);
+
       showToast(
-        err?.message || "Saved locally (Firestore sync failed)",
+        err?.message || "Saved locally, but Firebase sync failed.",
         "error"
       );
     }
@@ -276,19 +371,24 @@ export default function Register() {
   function validateCurrentStep() {
     if (activeStepNumber === 1) {
       const stepErrors = validateStep1(formDataRef.current);
+
       setErrors(stepErrors);
+
       if (Object.keys(stepErrors).length > 0) {
         showToast("Please complete all required fields", "error");
         return false;
       }
     }
+
     if (
       activeStepNumber === 2 &&
-      (!formDataRef.current.directors || formDataRef.current.directors.length === 0)
+      (!formDataRef.current.directors ||
+        formDataRef.current.directors.length === 0)
     ) {
       showToast("Add at least one director before continuing", "error");
       return false;
     }
+
     if (
       activeStepNumber === 3 &&
       (!formDataRef.current.stakeholders ||
@@ -297,6 +397,7 @@ export default function Register() {
       showToast("Add at least one stakeholder before continuing", "error");
       return false;
     }
+
     if (
       activeStepNumber === 4 &&
       (!formDataRef.current.secretaries ||
@@ -305,6 +406,7 @@ export default function Register() {
       showToast("Add at least one company secretary before continuing", "error");
       return false;
     }
+
     if (
       activeStepNumber === 5 &&
       (!formDataRef.current.beneficialOwners ||
@@ -313,32 +415,52 @@ export default function Register() {
       showToast("Add at least one beneficial owner before continuing", "error");
       return false;
     }
+
     if (activeStepNumber === 6) {
       const stepErrors = validateStep6(formDataRef.current);
+
       setErrors(stepErrors);
+
       if (Object.keys(stepErrors).length > 0) {
         showToast("Please complete all required office address fields", "error");
         return false;
       }
     }
+
     return true;
   }
 
-  function handleContinue() {
+  async function handleContinue() {
     if (!validateCurrentStep()) return;
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
-    persistFormData().catch((err) => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    setSaving(true);
+
+    try {
+      const { cloudSynced } = await persistFormData();
+
+      if (!cloudSynced) {
+        showToast("Saved locally. Firebase is not connected.", "info");
+      }
+
+      if (activeStepNumber < STEPS.length) {
+        goToStep(activeStepNumber + 1);
+      } else {
+        navigate(`/review/${id}`);
+      }
+    } catch (err) {
+      console.error("Continue save failed:", err);
+
       showToast(
-        err?.message || "Saved locally (Firestore sync failed)",
+        err?.message ||
+          "Could not save to Firebase. Please try again before continuing.",
         "error"
       );
-    });
-
-    if (activeStepNumber < STEPS.length) {
-      goToStep(activeStepNumber + 1);
-    } else {
-      navigate(`/review/${id}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -411,7 +533,11 @@ export default function Register() {
           formData={formData}
           onFieldChange={(field, value) => {
             handleFieldChange(field, value);
-            if (field === "registeredOffice" || field === "officeSameAsCompany") {
+
+            if (
+              field === "registeredOffice" ||
+              field === "officeSameAsCompany"
+            ) {
               setErrors({});
             }
           }}
@@ -432,6 +558,7 @@ export default function Register() {
           onDocumentUploaded={(key, url, name, meta) => {
             setDocuments((prev) => ({ ...prev, [key]: url }));
             setDocumentNames((prev) => ({ ...prev, [key]: name }));
+
             if (meta) {
               setDocumentMeta((prev) => ({ ...prev, [key]: meta }));
             }
@@ -485,10 +612,9 @@ export default function Register() {
       <div className="page-heading">
         <div>
           <h2>Company Registration</h2>
-          <p className="muted">
-            Reference: {docMeta.refNo || id}
-          </p>
+          <p className="muted">Reference: {docMeta.refNo || id}</p>
         </div>
+
         <span className="badge muted">{docMeta.status}</span>
       </div>
 
@@ -507,6 +633,7 @@ export default function Register() {
               type="button"
               className={stateClass}
               onClick={() => goToStep(step.number)}
+              disabled={saving}
             >
               <span>{step.number}.</span>
               <span>{step.label}</span>
@@ -535,6 +662,7 @@ export default function Register() {
               >
                 Back
               </button>
+
               <div className="row">
                 <button
                   type="button"
@@ -544,6 +672,7 @@ export default function Register() {
                 >
                   {saving ? "Saving..." : "Save Draft"}
                 </button>
+
                 {activeStepNumber < STEPS.length && (
                   <button
                     type="button"
@@ -551,7 +680,7 @@ export default function Register() {
                     onClick={handleContinue}
                     disabled={saving}
                   >
-                    Continue
+                    {saving ? "Saving..." : "Continue"}
                   </button>
                 )}
               </div>

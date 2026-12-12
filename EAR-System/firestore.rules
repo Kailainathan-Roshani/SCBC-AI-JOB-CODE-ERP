@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /ear_reports/{docId} {
+      allow read: if true;
+      allow create, update: if
+        request.resource.data.earRef is string &&
+        request.resource.data.status in ['Draft', 'Submitted', 'Reviewed', 'Approved', 'Rejected'];
+      allow delete: if true;
+
+      match /documents/{fileId} {
+        allow read, write: if true;
+      }
+    }
+
+    match /ear_files/{fileId} {
+      allow read, create: if true;
+      allow update, delete: if false;
+
+      match /chunks/{chunkId} {
+        allow read, create: if true;
+        allow update, delete: if false;
+      }
+    }
+
+    match /ear_counters/{year} {
+      allow read, create, update: if request.resource == null || request.resource.data.seq is number;
+      allow delete: if false;
+    }
+
+    match /master_data/{type} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

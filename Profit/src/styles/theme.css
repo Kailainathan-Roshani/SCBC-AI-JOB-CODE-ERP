@@ -1,0 +1,148 @@
+/* =========================================================
+   App Token Bridge & SweetAlert2 Theme over Provided CRP CSS
+   ========================================================= */
+
+:root {
+  /* Map app semantic tokens directly to crp-design-system.css */
+  --bg-obsidian: var(--bg);
+  --bg-navy-deep: #0b0f19;
+  --bg-navy-mid: var(--panel);
+  --bg-navy-card: rgba(17, 24, 39, 0.72);
+  --bg-navy-elevated: var(--panel2);
+  --bg-input: rgba(11, 15, 25, 0.7);
+  --bg-input-readonly: rgba(21, 29, 43, 0.72);
+
+  /* Brand Gradients */
+  --grad-navy: linear-gradient(145deg, rgba(21, 29, 43, 0.92), rgba(17, 24, 39, 0.85));
+  --grad-gold: linear-gradient(135deg, var(--gold), #ca8a04);
+  --grad-cyan: linear-gradient(135deg, #0891b2, var(--cyan));
+  --grad-emerald: linear-gradient(135deg, var(--emerald), #059669);
+  --grad-rose: linear-gradient(135deg, #dc2626, var(--bad));
+
+  /* Accents */
+  --accent-gold: var(--gold);
+  --accent-gold-soft: rgba(234, 179, 8, 0.12);
+  --accent-gold-bright: #facc15;
+  --accent-cyan: var(--cyan);
+  --accent-cyan-bright: var(--cyan);
+  --accent-cyan-soft: rgba(34, 211, 238, 0.12);
+  --accent-emerald: var(--emerald);
+  --accent-emerald-bright: #34d399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-rose: var(--bad);
+  --accent-rose-soft: rgba(248, 113, 113, 0.14);
+  --accent-amber: #fbbf24;
+  --accent-amber-soft: rgba(251, 191, 36, 0.14);
+
+  /* Text Colors */
+  --text-primary: var(--text);
+  --text-secondary: #cbd5e1;
+  --text-muted: var(--muted);
+  --text-dark: #0b0f19;
+
+  /* Borders & Glassmorphism */
+  --border-subtle: var(--line);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --border-gold: rgba(234, 179, 8, 0.42);
+  --border-cyan: rgba(34, 211, 238, 0.42);
+  --glass-blur: blur(24px) saturate(120%);
+
+  /* Shadows */
+  --shadow-card: 0 14px 44px rgba(0, 0, 0, 0.34), 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow-elevated: 0 22px 54px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-gold: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 22px rgba(234, 179, 8, 0.28);
+  --shadow-cyan: 0 8px 22px rgba(0, 0, 0, 0.32), 0 0 20px rgba(34, 211, 238, 0.2);
+
+  /* Typography */
+  --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', Inter, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii & Motion */
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius-lg);
+  --transition-fast: 0.2s ease;
+  --transition-smooth: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 179, 8, 0.5);
+}
+
+.animate-enter {
+  animation: slide 0.32s ease both;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* SweetAlert2 Corporate Override matching #111827 / #151D2B / #EAB308 */
+.swal2-corporate-popup {
+  background: linear-gradient(145deg, rgba(21, 29, 43, 0.96), rgba(17, 24, 39, 0.98)) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-gold) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-elevated) !important;
+  backdrop-filter: blur(24px) saturate(120%) !important;
+}
+
+.swal2-corporate-title {
+  font-family: var(--font-display) !important;
+  color: var(--text) !important;
+  font-size: 1.25rem !important;
+}
+
+.swal2-corporate-html {
+  color: var(--muted) !important;
+  font-size: 0.94rem !important;
+}
+
+.swal2-corporate-confirm {
+  background: linear-gradient(135deg, var(--gold), #ca8a04) !important;
+  color: #0b0f19 !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  padding: 10px 22px !important;
+  border: 0 !important;
+  box-shadow: var(--shadow-gold) !important;
+}
+
+.swal2-corporate-danger {
+  background: linear-gradient(135deg, #dc2626, var(--bad)) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
+  padding: 10px 22px !important;
+  border: 0 !important;
+}
+
+.swal2-corporate-cancel {
+  background: var(--panel2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  padding: 10px 22px !important;
+}

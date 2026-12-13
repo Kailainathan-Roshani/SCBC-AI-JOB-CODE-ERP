@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { calculatePnL, isWithinDateRange } from '../pnlCalculator';
+import {
+  calculateTradeTotals,
+  validateEmail,
+  validateNonNegativeNumber,
+  validatePositiveNumber,
+} from '../validators';
+import { getPeriodRange, roundMoney } from '../formatters';
+
+describe('Financial & Accounting Calculations', () => {
+  it('computes Profit & Loss without double-counting Sales vs Income or Purchases vs Expenses', () => {
+    const result = calculatePnL({
+      sales: [
+        { salesDate: '2026-12-01', totalAmount: 1500, paymentStatus: 'Paid' },
+        { salesDate: '2026-12-02', totalAmount: 500, paymentStatus: 'Pending' },
+        { salesDate: '2026-12-03', totalAmount: 9999, paymentStatus: 'Cancelled' },
+      ],
+      incomes: [
+        { incomeDate: '2026-12-04', category: 'Consulting Revenue', amount: 800 },
+        { incomeDate: '2026-11-15', category: 'Interest Income', amount: 200 },
+      ],
+      purchases: [
+        { purchaseDate: '2026-12-01', totalAmount: 900, paymentStatus: 'Paid' },
+        { purchaseDate: '2026-12-05', totalAmount: 1000, paymentStatus: 'Cancelled' },
+      ],
+      expenses: [
+        { expenseDate: '2026-12-02', category: 'Rent & Lease', amount: 600 },
+        { expenseDate: '2026-12-06', category: 'Utilities', amount: 150 },
+      ],
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+    });
+
+    expect(result.totalSales).toBe(2000);
+    expect(result.totalIncome).toBe(800);
+    expect(result.totalRevenue).toBe(2800);
+    expect(result.costOfGoodsSold).toBe(900);
+    expect(result.grossProfit).toBe(1900);
+    expect(result.totalExpenses).toBe(750);
+    expect(result.netProfit).toBe(1150);
+    expect(result.netLoss).toBe(0);
+  });
+
+  it('reports Net Loss accurately when expenses and COGS exceed revenue', () => {
+    const result = calculatePnL({
+      sales: [{ salesDate: '2026-12-01', totalAmount: 400, paymentStatus: 'Paid' }],
+      incomes: [],
+      purchases: [{ purchaseDate: '2026-12-01', totalAmount: 300, paymentStatus: 'Paid' }],
+      expenses: [{ expenseDate: '2026-12-02', category: 'Payroll & Salaries', amount: 500 }],
+    });
+
+    expect(result.totalRevenue).toBe(400);
+    expect(result.grossProfit).toBe(100);
+    expect(result.netProfit).toBe(0);
+    expect(result.netLoss).toBe(400);
+  });
+
+  it('computes Trade subtotal, discount, tax, and total accurately', () => {
+    const totals = calculateTradeTotals({
+      quantity: 4,
+      unitPrice: 250,
+      discount: 100,
+      taxRate: 10,
+    });
+
+    expect(totals.subtotal).toBe(1000);
+    expect(totals.discount).toBe(100);
+    expect(totals.taxableBase).toBe(900);
+    expect(totals.taxAmount).toBe(90);
+    expect(totals.totalAmount).toBe(990);
+  });
+
+  it('validates numbers, emails, and date ranges cleanly', () => {
+    expect(validatePositiveNumber('0', 'Amount')).toContain('greater than zero');
+    expect(validatePositiveNumber('25.5', 'Amount')).toBeNull();
+    expect(validateNonNegativeNumber('-1', 'Tax')).toContain('cannot be negative');
+    expect(validateEmail('bad-email')).toContain('valid email');
+    expect(validateEmail('cfo@aurelia.com')).toBeNull();
+    expect(isWithinDateRange('2026-12-10', '2026-12-01', '2026-12-31')).toBe(true);
+    expect(isWithinDateRange('2026-11-30', '2026-12-01', '2026-12-31')).toBe(false);
+    expect(roundMoney(10.005)).toBe(10.01);
+    expect(getPeriodRange('all_time')).toEqual({ startDate: '', endDate: '' });
+  });
+});

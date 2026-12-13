@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Firebase Storage Rules for Profit / Loss Management System
+// Paste into Firebase Console -> Storage -> Rules -> Publish
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /income-documents/{allPaths=**} {
+      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+    }
+    match /expense-documents/{allPaths=**} {
+      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+    }
+    match /sales-documents/{allPaths=**} {
+      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+    }
+    match /purchase-documents/{allPaths=**} {
+      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+    }
+    match /company-branding/{allPaths=**} {
+      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+    }
+  }
+}

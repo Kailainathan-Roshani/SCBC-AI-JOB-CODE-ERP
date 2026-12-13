@@ -1,0 +1,65 @@
+/* =========================================================
+   Print Stylesheet for Financial Statements & Reports
+   ========================================================= */
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  body::after,
+  .sidebar,
+  .topbar,
+  .no-print,
+  .config-banner,
+  .form-actions,
+  .table-toolbar,
+  .pagination-bar,
+  .row-actions {
+    display: none !important;
+  }
+
+  .portal,
+  .portal.portal-shell {
+    display: block !important;
+    min-height: auto !important;
+  }
+
+  .main,
+  .main.portal-main {
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .glass-card,
+  .glass,
+  .kpi-card,
+  .table-scroll {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .card-title,
+  .kpi-value,
+  .cell-strong,
+  .cell-amount {
+    color: #0f172a !important;
+  }
+
+  .corp-table thead th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom: 2px solid #94a3b8 !important;
+  }
+
+  .corp-table tbody td {
+    color: #1e293b !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+}

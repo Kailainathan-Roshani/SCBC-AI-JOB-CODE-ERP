@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Cloud Firestore Rules for Profit / Loss Management System
+// Paste into Firebase Console -> Firestore Database -> Rules -> Publish
+// (Since this application opens directly without Login/Register pages,
+// access is scoped to the application's 6 collections.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /incomes/{docId} {
+      allow read, write: if true;
+    }
+    match /expenses/{docId} {
+      allow read, write: if true;
+    }
+    match /sales/{docId} {
+      allow read, write: if true;
+    }
+    match /purchases/{docId} {
+      allow read, write: if true;
+    }
+    match /users/{docId} {
+      allow read, write: if true;
+    }
+    match /settings/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

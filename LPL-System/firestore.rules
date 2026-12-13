@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /lpl_proposals/{id} {
+      allow read, create: if true;
+      // Status is managed by the Main System workflow
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+      allow delete: if true;
+
+      // Uploaded documents (stored as small chunks, free – no Storage needed)
+      match /files/{fid} {
+        allow read, create: if true;
+        allow update: if false;
+        allow delete: if true;
+      }
+    }
+    match /lpl_counters/{id} { allow read, write: if true; }
+  }
+}

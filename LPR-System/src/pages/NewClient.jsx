@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import CascadingDropdown from '../components/CascadingDropdown';
 import FileUpload from '../components/FileUpload';
-import ProgressBar from '../components/ProgressBar';
 import SearchableDropdown from '../components/SearchableDropdown';
 import SignaturePad from '../components/SignaturePad';
 import StatusBadge from '../components/StatusBadge';
@@ -106,6 +106,9 @@ function isSectionVisible(section, formData) {
 
 export default function NewClient() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const outlet = useOutletContext();
+  const sidebarSlot = outlet?.sidebarSlot || null;
   const sections = formFields.sections;
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -163,6 +166,18 @@ export default function NewClient() {
       // Ignore
     }
   }, [sections.length]);
+
+  // Open a specific step when arriving from the sidebar (?step=N)
+  useEffect(() => {
+    const raw = searchParams.get('step');
+    if (raw === null) return;
+    const idx = Number(raw);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= sections.length) return;
+    if (!isSectionVisible(sections[idx], latestStateRef.current.formData)) return;
+    setCurrentStep(idx);
+    setVisitedSteps((prev) => new Set([...prev, idx]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // Auto-save to localStorage every 30 seconds
   const saveLocalDraft = useCallback((dataToSave, stepToSave) => {
@@ -642,75 +657,73 @@ export default function NewClient() {
   const isLastStep = visibleStepPos === visibleStepIndices.length - 1;
 
   return (
-    <div className="form-shell">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-50 m-0">New Client LPR Wizard</h1>
-            <StatusBadge status={computedForm.clientId ? 'draft' : 'draft'} />
-          </div>
-          <p className="text-xs mt-1 mb-0" style={{ color: 'var(--muted)' }}>
-            {draftStatus || 'Auto-saves locally every 30 seconds.'}
-          </p>
-        </div>
+    <div className="wizard">
+      {sidebarSlot &&
+        createPortal(
+          <>
+            {sections.map((section, idx) => {
+              const visible = isSectionVisible(section, computedForm);
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  disabled={!visible}
+                  onClick={() => goToStep(idx)}
+                  className={`side-item ${idx === currentStep ? 'active' : ''}`}
+                  title={!visible ? 'Available for Business / Self-employed applicants' : section.title}
+                >
+                  {section.title}
+                </button>
+              );
+            })}
+          </>,
+          sidebarSlot
+        )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="wizard-head">
+        <div>
+          <h1>Loan Purpose Report</h1>
+          <p className="wizard-ref">
+            Reference: {computedForm.clientId || previewNextClientId()}
+          </p>
+          <p className="wizard-draft">{draftStatus || 'Auto-saves locally every 30 seconds.'}</p>
+        </div>
+        <div className="wizard-head-right">
           {draftStatus && (
-            <button type="button" className="btn text-xs py-2 px-3" onClick={handleDiscardDraft}>
+            <button type="button" className="btn-outline" onClick={handleDiscardDraft}>
               Discard Draft
             </button>
           )}
-          <button
-            type="button"
-            className="btn text-xs py-2 px-3.5"
-            disabled={savingDraft}
-            onClick={handleSaveDraft}
-          >
-            {savingDraft ? 'Saving Draft...' : 'Save as Draft'}
-          </button>
-          <button type="button" className="btn text-xs py-2 px-3" onClick={() => navigate('/dashboard')}>
-            ← Dashboard
-          </button>
+          <StatusBadge status="draft" />
         </div>
       </div>
 
-      {/* Progress Bar & Step Chips */}
-      <div className="glass space-y-4" style={{ padding: '1.2rem 1.4rem' }}>
-        <ProgressBar current={currentStep + 1} total={sections.length} />
-
-        <div className="step-chips">
-          {sections.map((section, idx) => {
-            const visible = isSectionVisible(section, computedForm);
-            const isActive = idx === currentStep;
-            const isDone = visitedSteps.has(idx) && idx < currentStep && visible;
-            return (
-              <button
-                key={section.id}
-                type="button"
-                disabled={!visible}
-                onClick={() => goToStep(idx)}
-                className={`step-chip ${isActive ? 'active' : isDone ? 'done' : ''}`}
-                title={!visible ? 'Available for Business / Self-employed applicants' : section.title}
-              >
-                <span>{idx + 1}.</span>
-                <span>{section.title}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="step-chips">
+        {sections.map((section, idx) => {
+          const visible = isSectionVisible(section, computedForm);
+          const isActive = idx === currentStep;
+          const isDone = visitedSteps.has(idx) && idx < currentStep && visible;
+          return (
+            <button
+              key={section.id}
+              type="button"
+              disabled={!visible}
+              onClick={() => goToStep(idx)}
+              className={`step-chip ${isActive ? 'active' : isDone ? 'done' : ''}`}
+              title={!visible ? 'Available for Business / Self-employed applicants' : section.title}
+            >
+              <span>{idx + 1}.</span>
+              <span>{section.title}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Active Section Form */}
-      <form onSubmit={handleSubmit} className="glass space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
+      <form onSubmit={handleSubmit} className="form-card">
+        <div className="form-card-head">
           <div>
-            <h2 className="text-lg font-bold m-0" style={{ color: 'var(--gold)' }}>
-              Step {currentStep + 1}: {activeSection.title}
-            </h2>
-            <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--muted)' }}>
-              Fields marked with * are required before proceeding.
-            </p>
+            <h2>{activeSection.title}</h2>
+            <p>Fields marked with * are required before proceeding.</p>
           </div>
           {activeSection.id === 'funding' && (
             <span className={`badge ${computedForm.fundingGap === 0 ? 'ok' : 'warn'}`}>

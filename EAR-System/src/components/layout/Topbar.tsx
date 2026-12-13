@@ -1,28 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { FiMenu } from 'react-icons/fi';
-import { isFirebaseConfigured } from '../../firebase';
 
 interface TopbarProps {
   onToggleSidebar: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
-  const [online, setOnline] = useState<boolean>(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setOnline(true);
-    const handleOffline = () => setOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
   return (
     <header className="topbar">
       <div className="container">
@@ -40,25 +24,13 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
             EAR
           </div>
           <div className="brand-text">
-            <strong>EAR</strong>
-            <small>External Audit Report</small>
+            <strong>External Audit Report Portal</strong>
           </div>
         </Link>
 
-        <div className="nav row">
-          <div
-            className="top-status"
-            title={
-              !isFirebaseConfigured
-                ? 'Running in local browser storage mode (no .env)'
-                : online
-                ? 'Connected to Firestore'
-                : 'Offline'
-            }
-          >
-           
-          </div>
-        </div>
+        <Link to="/" className="top-link">
+          Dashboard
+        </Link>
       </div>
     </header>
   );

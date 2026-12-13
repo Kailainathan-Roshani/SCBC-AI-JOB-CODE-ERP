@@ -10,3 +10,41 @@ body{font-family:Inter,"Segoe UI",system-ui,sans-serif}.app-frame{min-height:100
 .report-paper{max-width:1000px;margin:0 auto;padding:2.2rem;background:linear-gradient(145deg,rgba(21,29,43,.94),rgba(17,24,39,.9))}.report-title{display:flex;align-items:center;gap:1rem;padding-bottom:1.2rem;border-bottom:1px solid var(--line)}.report-title h1{font-size:1.65rem;margin:.25rem 0}.report-title p{margin:0;font-size:.78rem}.report-meta{display:flex;gap:1.2rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}.report-meta b{color:var(--text)}.report-block{padding:1rem 0;border-bottom:1px solid var(--line)}.report-block h2{font-size:1rem;color:var(--gold);margin:0 0 .8rem}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem 1.2rem}.report-grid>div{min-width:0}.report-grid small{font-size:.68rem;color:var(--muted)}.report-grid p{margin:.1rem 0 0;color:var(--text);font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere}.report-disclaimer{margin:1.2rem 0;padding:1rem;border:1px solid rgba(234,179,8,.3);border-radius:12px;background:rgba(234,179,8,.06);font-size:.78rem;color:#FDE68A}.report-signatures{display:flex;justify-content:space-between;gap:2rem;padding:2rem 0 1rem;font-size:.8rem}.no-print{display:flex}@media(max-width:600px){.report-paper{padding:1rem}.report-grid{grid-template-columns:1fr}.report-signatures{flex-direction:column}}@media print{body{background:#fff!important;color:#111!important}body::after{display:none!important}.report-paper{max-width:none;margin:0;padding:0;background:#fff!important;color:#111!important;border:0!important}.report-title h1,.report-grid p,.report-meta b{color:#111!important}.report-title p,.report-meta,.report-grid small{color:#444!important}.report-block h2{color:#8a6500!important}.report-disclaimer{color:#333!important;background:#fff!important;border:1px solid #bbb!important}.report-signatures{color:#111!important}.report-grid{break-inside:avoid}.report-block{break-inside:avoid}.no-print{display:none!important}}
 
 .field .hint{display:block;color:var(--cyan);font-size:.72rem;margin:-.1rem 0 .35rem}
+
+/* ---- Portal layout: top bar + sidebar + step pills ---- */
+.topbar .container{width:min(1210px,92%);padding:1.1rem 0;flex-wrap:nowrap}
+.brand-mark{font-size:.75rem;width:38px;height:38px}
+.brand-text strong{font-size:1rem;letter-spacing:0}
+.top-link{margin-left:auto;color:var(--muted);font-size:.95rem}
+.portal{grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 81px)}
+.sidebar{top:81px;height:calc(100vh - 81px)}
+.side-title{padding:.2rem .8rem .9rem;margin-bottom:.8rem}
+.side-sections{margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--line)}
+.side-link{display:flex;align-items:center;gap:.65rem;width:100%;background:none;border:0;border-radius:10px;padding:.5rem .8rem;margin-bottom:2px;color:var(--muted);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+.side-link:hover:not(:disabled){background:rgba(148,163,184,.08);color:var(--text)}
+.side-link.active{background:rgba(234,179,8,.1);color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}
+.side-link:disabled{opacity:.5;cursor:not-allowed}
+.side-no{width:1rem;text-align:center;font-size:.8rem}
+.side-help{font-size:.78rem;margin:1.2rem .8rem;line-height:1.5}
+.wizard-page .page-heading{align-items:flex-start}
+.step-pills{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.4rem}
+.step-pills .step-chip{font-size:.82rem;padding:.45rem .9rem}
+.step-pills .step-chip.active{font-weight:700}
+.wizard-page .form-shell{max-width:1020px;margin:0 auto}
+@media(max-width:860px){.portal{grid-template-columns:1fr}.sidebar{position:static;height:auto}}
+/* one card only: flatten the inner section panel */
+.wizard-page .form-shell .panel-card{background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.wizard-page .section-head{text-align:left;max-width:none;margin:0 0 1.2rem}
+.wizard-page .section-head .eyebrow{display:none}
+.wizard-page .section-head h2{font-size:1.2rem;margin:0}
+/* ---- CRP look: dark scrollbars, compact sidebar, plain dashboard ---- */
+:root{color-scheme:dark}
+.sidebar .side-link{padding:.5rem .8rem}
+.side-help{margin-top:1rem}
+.main .page-heading{align-items:flex-start}
+.main .page-heading .eyebrow{display:none}
+.main .page-heading h1{font-size:1.9rem;margin:0 0 .3rem}
+.stat-card .eyebrow,.stat-card .label{text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500;font-size:.82rem}
+.stat-card{padding:1rem}
+th{text-transform:none;letter-spacing:0;font-size:.82rem}
+.stat-card .eyebrow{display:block}

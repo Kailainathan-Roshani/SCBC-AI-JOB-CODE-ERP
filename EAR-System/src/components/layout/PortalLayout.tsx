@@ -4,12 +4,15 @@ import { Flash } from '../ui/Flash';
 import { Footer } from './Footer';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { WizardNavContext, WizardNavState } from './WizardNav';
 
 export const PortalLayout: React.FC = () => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 860 : false
   );
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+
+  const [nav, setNav] = useState<WizardNavState | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 860px)');
@@ -25,6 +28,7 @@ export const PortalLayout: React.FC = () => {
   }, []);
 
   return (
+    <WizardNavContext.Provider value={{ nav, setNav }}>
     <div className="app-frame">
       <Topbar
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
@@ -41,5 +45,6 @@ export const PortalLayout: React.FC = () => {
       </div>
       <Footer />
     </div>
+    </WizardNavContext.Provider>
   );
 };

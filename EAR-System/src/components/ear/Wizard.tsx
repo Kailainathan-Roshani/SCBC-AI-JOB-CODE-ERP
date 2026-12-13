@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -23,7 +23,8 @@ import {
   WIZARD_STEPS,
 } from '../../utils/earValidation';
 import { StepChip } from '../form/StepChip';
-import { Progress } from '../ui/Progress';
+import { WizardNavContext } from '../layout/WizardNav';
+import { Badge } from '../ui/Badge';
 import { Sections1to9 } from './Sections1to9';
 
 interface WizardProps {
@@ -42,7 +43,11 @@ export const Wizard: React.FC<WizardProps> = ({ existingReport = null, reportId 
     showFlash,
   } = useEar();
 
-  const [currentStep, setCurrentStep] = useState<number>(0);
+  // A sidebar click from another page opens the wizard on that section.
+  const location = useLocation();
+  const [currentStep, setCurrentStep] = useState<number>(
+    () => (location.state as { step?: number } | null)?.step ?? 0
+  );
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [touched, setTouched] = useState<string[]>([]);
   const [showAll, setShowAll] = useState<boolean>(false);
@@ -226,21 +231,31 @@ export const Wizard: React.FC<WizardProps> = ({ existingReport = null, reportId 
     }
   };
 
+  // Share the current step with the sidebar (the ref keeps the click handler up to date).
+  const { setNav } = useContext(WizardNavContext);
+  const selectRef = useRef(handleStepSelect);
+  selectRef.current = handleStepSelect;
+
+  useEffect(() => {
+    setNav({ currentStep, select: (index) => selectRef.current(index) });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentStep, setNav]);
+
+  useEffect(() => () => setNav(null), [setNav]);
+
   const currentMeta = WIZARD_STEPS[currentStep];
 
   return (
-    <div className="glass form-shell">
-      <div className="form-topline">
+    <div className="wizard-page">
+      <div className="page-heading">
         <div>
-          <div className="eyebrow">External Audit Report Wizard · 9 Sections / 56 Fields</div>
-          <h2>{existingReport ? `Edit ${existingReport.earRef}` : 'Create New EAR Report'}</h2>
-          <p>{currentMeta.subtitle}</p>
+          <h1>External Audit Report</h1>
+          <p>Reference: {watchedValues.earRef || 'Generating...'}</p>
         </div>
-
-        <Progress currentStep={currentStep + 1} totalSteps={WIZARD_STEPS.length} />
+        <Badge status={existingReport?.status ?? 'Draft'} />
       </div>
 
-      <div className="step-scroll row" role="tablist" aria-label="EAR Wizard Steps">
+      <div className="step-pills" role="tablist" aria-label="EAR Wizard Steps">
         {WIZARD_STEPS.map((item, idx) => (
           <StepChip
             key={item.key}
@@ -254,6 +269,7 @@ export const Wizard: React.FC<WizardProps> = ({ existingReport = null, reportId 
         ))}
       </div>
 
+      <div className="glass form-shell">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -322,6 +338,7 @@ export const Wizard: React.FC<WizardProps> = ({ existingReport = null, reportId 
           </div>
         </div>
       </form>
+      </div>
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  FiArrowRight,
   FiCheckCircle,
   FiClock,
   FiEdit3,
@@ -16,7 +15,6 @@ import { useEar } from '../hooks/useEarReport';
 import { formatDisplayDate } from '../utils/earHelpers';
 
 export const Dashboard: React.FC = () => {
-  const navigate = useNavigate();
   const { reports, loading } = useEar();
 
   const stats = useMemo(() => {
@@ -86,7 +84,7 @@ export const Dashboard: React.FC = () => {
         />
       </section>
 
-      <div className="dashboard-grid">
+      <div>
         <section className="glass panel-card">
           <div className="panel-heading">
             <div>
@@ -180,61 +178,6 @@ export const Dashboard: React.FC = () => {
           )}
         </section>
 
-        <aside className="glass panel-card quick-panel">
-          <h2>Quick Actions</h2>
-          <p>Start or filter External Audit Reports</p>
-
-          <div>
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('/ear/new')}
-            >
-              <span className="quick-icon" aria-hidden="true">
-                <FiFilePlus />
-              </span>
-              <span>
-                <strong>New EAR</strong>
-                <small>Start 9-step Section 163 wizard</small>
-              </span>
-              <FiArrowRight aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('/ear?status=Draft')}
-            >
-              <span className="quick-icon cyan" aria-hidden="true">
-                <FiEdit3 />
-              </span>
-              <span>
-                <strong>View Drafts ({stats.drafts})</strong>
-                <small>Continue saved audit drafts</small>
-              </span>
-              <FiArrowRight aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('/ear?status=Submitted')}
-            >
-              <span className="quick-icon green" aria-hidden="true">
-                <FiClock />
-              </span>
-              <span>
-                <strong>Pending Review ({stats.pendingReview})</strong>
-                <small>Submitted &amp; under review</small>
-              </span>
-              <FiArrowRight aria-hidden="true" />
-            </button>
-          </div>
-
-          <div>
-            
-          </div>
-        </aside>
       </div>
     </div>
   );

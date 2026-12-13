@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // This Form 15 portal operates without a login gate per project specification.
+    // Restrict collections explicitly to the 14 Form 15 domain collections.
+    match /{collection}/{docId} {
+      allow read, write: if collection in [
+        'companies',
+        'shareCapital',
+        'shareholders',
+        'directors',
+        'secretaries',
+        'auditors',
+        'accountingRecords',
+        'agmDetails',
+        'beneficialOwners',
+        'attachments',
+        'declarations',
+        'form15Applications',
+        'payments',
+        'submissionRecords'
+      ];
+    }
+  }
+}

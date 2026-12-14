@@ -1,0 +1,65 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidFileSize() {
+      return request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    function isAllowedDocumentType() {
+      return request.resource.contentType.matches('application/pdf')
+        || request.resource.contentType.matches('image/jpeg')
+        || request.resource.contentType.matches('image/png')
+        || request.resource.contentType.matches('image/webp')
+        || request.resource.contentType.matches('text/csv')
+        || request.resource.contentType.matches('application/msword')
+        || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.*');
+    }
+
+    function isAllowedImageType() {
+      return request.resource.contentType.matches('image/jpeg')
+        || request.resource.contentType.matches('image/png')
+        || request.resource.contentType.matches('image/webp')
+        || request.resource.contentType.matches('image/svg+xml');
+    }
+
+    match /customer-documents/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidFileSize() && isAllowedDocumentType();
+      allow delete: if isAuthenticated();
+    }
+
+    match /application-documents/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidFileSize() && isAllowedDocumentType();
+      allow delete: if isAuthenticated();
+    }
+
+    match /guarantee-documents/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidFileSize() && isAllowedDocumentType();
+      allow delete: if isAuthenticated();
+    }
+
+    match /employee-documents/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidFileSize() && isAllowedDocumentType();
+      allow delete: if isAuthenticated();
+    }
+
+    match /company-assets/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidFileSize() && isAllowedImageType();
+      allow delete: if isAuthenticated();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

@@ -1,0 +1,46 @@
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .ctfg-sidebar,
+  .ctfg-sidebar-backdrop,
+  .ctfg-workspace-header,
+  .ctfg-header,
+  .ctfg-breadcrumbs,
+  .ctfg-page-header,
+  .flash-wrap,
+  .no-print {
+    display: none !important;
+  }
+
+  .ctfg-workspace,
+  .ctfg-workspace.collapsed {
+    margin-left: 0 !important;
+  }
+
+  .ctfg-modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .ctfg-modal {
+    max-width: 100% !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .ctfg-modal-head {
+    display: none !important;
+  }
+
+  .printable-document * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+}

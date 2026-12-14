@@ -1,0 +1,245 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasRoleDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isActiveUser() {
+      return !hasRoleDoc()
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'Active';
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (request.auth.token.role == 'Admin'
+          || (hasRoleDoc() && isActiveUser() && userRole() == 'Admin'));
+    }
+
+    function isStaffOrAdmin() {
+      return isSignedIn()
+        && (request.auth.token.role in ['Admin', 'Manager', 'Staff', 'Verification Officer', 'Finance Officer']
+          || (hasRoleDoc() && isActiveUser() && userRole() in ['Admin', 'Manager', 'Staff', 'Verification Officer', 'Finance Officer']));
+    }
+
+    function isApplicant() {
+      return isSignedIn()
+        && hasRoleDoc()
+        && isActiveUser()
+        && userRole() == 'Applicant';
+    }
+
+    function isOperatorSession() {
+      return isSignedIn() && !hasRoleDoc();
+    }
+
+    function isPrivileged() {
+      return isStaffOrAdmin() || isOperatorSession();
+    }
+
+    function isOwner(data) {
+      return isSignedIn()
+        && ('ownerUid' in data)
+        && data.ownerUid == request.auth.uid;
+    }
+
+    function setsValidOwner() {
+      return !('ownerUid' in request.resource.data)
+        || request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function hasValidTimestamps(data) {
+      return data.keys().hasAll(['createdAt', 'updatedAt']);
+    }
+
+    match /customers/{customerId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if (isPrivileged() || isApplicant())
+        && setsValidOwner()
+        && isNonEmptyString(request.resource.data.customerCode, 40)
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && isNonEmptyString(request.resource.data.nicOrRegNo, 80)
+        && isNonEmptyString(request.resource.data.phone, 40)
+        && request.resource.data.status in ['Active', 'Inactive', 'Suspended', 'Under Review']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if (isPrivileged() || (isApplicant() && isOwner(resource.data)))
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && isNonEmptyString(request.resource.data.nicOrRegNo, 80)
+        && request.resource.data.status in ['Active', 'Inactive', 'Suspended', 'Under Review'];
+      allow delete: if isPrivileged();
+    }
+
+    match /applications/{applicationId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if (isPrivileged() || isApplicant())
+        && setsValidOwner()
+        && isNonEmptyString(request.resource.data.applicationNo, 40)
+        && isNonEmptyString(request.resource.data.customerId, 80)
+        && isNonEmptyString(request.resource.data.guaranteeType, 120)
+        && isPositiveNumber(request.resource.data.guaranteeAmount)
+        && request.resource.data.status in [
+          'Draft', 'Pending Verification', 'Documents Requested',
+          'Under Review', 'Approved', 'Rejected', 'Issued'
+        ]
+        && hasValidTimestamps(request.resource.data);
+      allow update: if (isPrivileged()
+          || (isApplicant() && isOwner(resource.data)
+              && request.resource.data.status in ['Draft', 'Pending Verification']))
+        && isPositiveNumber(request.resource.data.guaranteeAmount)
+        && request.resource.data.status in [
+          'Draft', 'Pending Verification', 'Documents Requested',
+          'Under Review', 'Approved', 'Rejected', 'Issued'
+        ];
+      allow delete: if isPrivileged() || (isApplicant() && isOwner(resource.data) && resource.data.status == 'Draft');
+    }
+
+    match /guarantors/{guarantorId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if (isPrivileged() || isApplicant())
+        && setsValidOwner()
+        && isNonEmptyString(request.resource.data.guarantorCode, 40)
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && isNonEmptyString(request.resource.data.nicNumber, 60)
+        && request.resource.data.verificationStatus in ['Pending', 'Verified', 'Rejected', 'Under Review']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if (isPrivileged() || (isApplicant() && isOwner(resource.data)))
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && request.resource.data.verificationStatus in ['Pending', 'Verified', 'Rejected', 'Under Review'];
+      allow delete: if isPrivileged();
+    }
+
+    match /documents/{documentId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if (isPrivileged() || isApplicant())
+        && setsValidOwner()
+        && isNonEmptyString(request.resource.data.fileName, 255)
+        && isNonEmptyString(request.resource.data.category, 80)
+        && isNonEmptyString(request.resource.data.storagePath, 500)
+        && isNonEmptyString(request.resource.data.downloadUrl, 1500)
+        && isNonNegativeNumber(request.resource.data.fileSize)
+        && request.resource.data.fileSize <= 10485760
+        && hasValidTimestamps(request.resource.data);
+      allow update: if (isPrivileged() || (isApplicant() && isOwner(resource.data)))
+        && isNonEmptyString(request.resource.data.category, 80);
+      allow delete: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+    }
+
+    match /verifications/{verificationId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if isPrivileged()
+        && isNonEmptyString(request.resource.data.applicationId, 80)
+        && request.resource.data.decision in ['Approved', 'Rejected', 'Documents Requested', 'In Progress']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if isPrivileged()
+        && request.resource.data.decision in ['Approved', 'Rejected', 'Documents Requested', 'In Progress'];
+      allow delete: if isPrivileged();
+    }
+
+    match /guarantees/{guaranteeId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if isPrivileged()
+        && isNonEmptyString(request.resource.data.guaranteeNo, 50)
+        && isPositiveNumber(request.resource.data.amount)
+        && request.resource.data.status in ['Active', 'Extended', 'Renewed', 'Expired', 'Cancelled']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if isPrivileged()
+        && isPositiveNumber(request.resource.data.amount)
+        && request.resource.data.status in ['Active', 'Extended', 'Renewed', 'Expired', 'Cancelled'];
+      allow delete: if isPrivileged();
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if isPrivileged()
+        && isNonEmptyString(request.resource.data.referenceNo, 50)
+        && isPositiveNumber(request.resource.data.amount)
+        && request.resource.data.method in ['Bank Transfer', 'Wire / SWIFT', 'Cheque', 'Cash', 'Online Gateway', 'Direct Debit']
+        && request.resource.data.status in ['Completed', 'Pending', 'Partial', 'Failed', 'Refunded']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if isPrivileged()
+        && isPositiveNumber(request.resource.data.amount)
+        && request.resource.data.status in ['Completed', 'Pending', 'Partial', 'Failed', 'Refunded'];
+      allow delete: if isPrivileged();
+    }
+
+    match /employees/{employeeId} {
+      allow read: if isPrivileged();
+      allow create: if isPrivileged()
+        && isNonEmptyString(request.resource.data.employeeCode, 40)
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && isNonEmptyString(request.resource.data.department, 100)
+        && request.resource.data.status in ['Active', 'On Leave', 'Suspended', 'Terminated']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if isPrivileged()
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && request.resource.data.status in ['Active', 'On Leave', 'Suspended', 'Terminated'];
+      allow delete: if isPrivileged();
+    }
+
+    match /users/{userId} {
+      allow read: if isPrivileged() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if (isPrivileged() || (isSignedIn() && request.auth.uid == userId && request.resource.data.role == 'Applicant'))
+        && isNonEmptyString(request.resource.data.fullName, 160)
+        && isNonEmptyString(request.resource.data.email, 160)
+        && request.resource.data.role in ['Admin', 'Manager', 'Staff', 'Verification Officer', 'Finance Officer', 'Applicant']
+        && request.resource.data.status in ['Active', 'Inactive']
+        && hasValidTimestamps(request.resource.data);
+      allow update: if (isAdmin() || isPrivileged())
+        && request.resource.data.role in ['Admin', 'Manager', 'Staff', 'Verification Officer', 'Finance Officer', 'Applicant']
+        && request.resource.data.status in ['Active', 'Inactive'];
+      allow delete: if isAdmin() || isPrivileged();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow create: if isPrivileged()
+        && isNonEmptyString(request.resource.data.title, 180)
+        && isNonEmptyString(request.resource.data.type, 60)
+        && request.resource.data.isRead is bool
+        && hasValidTimestamps(request.resource.data);
+      allow update: if isPrivileged() || (isApplicant() && isOwner(resource.data));
+      allow delete: if isPrivileged();
+    }
+
+    match /activityLogs/{logId} {
+      allow read: if isPrivileged();
+      allow create: if isSignedIn()
+        && isNonEmptyString(request.resource.data.action, 120)
+        && isNonEmptyString(request.resource.data.module, 80);
+      allow update, delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isPrivileged()
+        && settingId in ['company', 'system', 'guaranteeTypes', 'notifications', 'permissions'];
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

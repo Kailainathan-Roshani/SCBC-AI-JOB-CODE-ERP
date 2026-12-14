@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // IAR Sub System uses Cloud Firestore (Spark Free Plan) without separate login.
+    // Restrict access cleanly to the IAR audit request documents.
+    match /iar_requests/{requestId} {
+      allow read, write: if true;
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildMonthlySeries, buildRecentTransactions } from '../dashboardMetrics';
 import { calculatePnL, isWithinDateRange } from '../pnlCalculator';
 import {
   calculateTradeTotals,
@@ -81,5 +82,33 @@ describe('Financial & Accounting Calculations', () => {
     expect(isWithinDateRange('2026-11-30', '2026-12-01', '2026-12-31')).toBe(false);
     expect(roundMoney(10.005)).toBe(10.01);
     expect(getPeriodRange('all_time')).toEqual({ startDate: '', endDate: '' });
+  });
+
+  it('builds chronological monthly series and recent transactions without cancelled entries in charts', () => {
+    const monthly = buildMonthlySeries({
+      sales: [
+        { salesDate: '2026-11-10', totalAmount: 1000, paymentStatus: 'Paid' },
+        { salesDate: '2026-12-05', totalAmount: 2000, paymentStatus: 'Paid' },
+        { salesDate: '2026-12-06', totalAmount: 5000, paymentStatus: 'Cancelled' },
+      ],
+      incomes: [{ incomeDate: '2026-12-01', amount: 500 }],
+      expenses: [{ expenseDate: '2026-11-20', amount: 400 }],
+      purchases: [{ purchaseDate: '2026-12-02', totalAmount: 800, paymentStatus: 'Paid' }],
+    });
+
+    expect(monthly).toHaveLength(2);
+    expect(monthly[0]).toMatchObject({ monthKey: '2026-11', income: 1000, expense: 400, net: 600 });
+    expect(monthly[1]).toMatchObject({ monthKey: '2026-12', income: 2500, expense: 800, net: 1700 });
+
+    const recent = buildRecentTransactions({
+      incomes: [{ incomeId: 'INC-1', title: 'Consulting', incomeDate: '2026-12-01', amount: 500 }],
+      expenses: [{ expenseId: 'EXP-1', title: 'Rent', expenseDate: '2026-12-09', amount: 300 }],
+      sales: [],
+      purchases: [],
+    });
+
+    expect(recent).toHaveLength(2);
+    expect(recent[0].recordId).toBe('EXP-1');
+    expect(recent[1].recordId).toBe('INC-1');
   });
 });

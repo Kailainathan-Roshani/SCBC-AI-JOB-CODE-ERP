@@ -7,6 +7,7 @@ import {
   Calculator,
   FileSpreadsheet,
   Landmark,
+  LayoutDashboard,
   Menu,
   Receipt,
   Search,
@@ -20,6 +21,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { isFirebaseConfigured } from '../../firebase/config';
 
 export const SIDEBAR_NAV_ITEMS = [
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, num: '00', group: 'Overview' },
   { path: '/income', label: 'Income Management', icon: TrendingUp, num: '01', group: 'Transactions' },
   { path: '/expenses', label: 'Expense Management', icon: Receipt, num: '02', group: 'Transactions' },
   { path: '/sales', label: 'Sales Management', icon: ShoppingBag, num: '03', group: 'Transactions' },
@@ -30,7 +32,7 @@ export const SIDEBAR_NAV_ITEMS = [
   { path: '/settings', label: 'Settings', icon: Settings, num: '08', group: 'Administration' },
 ];
 
-const GROUPS = ['Transactions', 'Analytics & Statements', 'Administration'];
+const GROUPS = ['Overview', 'Transactions', 'Analytics & Statements', 'Administration'];
 
 export default function AppLayout({ children }) {
   const location = useLocation();

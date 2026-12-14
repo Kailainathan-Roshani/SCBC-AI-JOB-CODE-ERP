@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
 import { SettingsProvider } from './context/SettingsContext';
+import DashboardPage from './pages/DashboardPage';
 import ExpensePage from './pages/ExpensePage';
 import IncomePage from './pages/IncomePage';
 import ProfitLossPage from './pages/ProfitLossPage';
@@ -16,7 +17,8 @@ export default function App() {
       <BrowserRouter>
         <AppLayout>
           <Routes>
-            <Route path="/" element={<Navigate to="/income" replace />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/income" element={<IncomePage />} />
             <Route path="/expenses" element={<ExpensePage />} />
             <Route path="/sales" element={<SalesPage />} />
@@ -25,7 +27,7 @@ export default function App() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/income" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </AppLayout>
       </BrowserRouter>

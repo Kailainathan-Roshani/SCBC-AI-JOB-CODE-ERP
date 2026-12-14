@@ -1,4 +1,5 @@
 import { FormInputField, SectionHeader } from '../shared/FormControls';
+import '../../styles/formSections.css';
 
 export function FinancialYear({ data, errors, onChange }) {
   const handleDateChange = (field, value) => {
@@ -25,7 +26,7 @@ export function FinancialYear({ data, errors, onChange }) {
         subtitle="Specify the exact financial year boundaries and reporting period covered by this CTFN filing."
       />
 
-      <div className="ctfn-grid">
+      <div className="form-grid">
         <FormInputField
           id="fy-start-date"
           label="Financial Year Start Date"

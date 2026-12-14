@@ -1,3 +1,4 @@
+
 export const CTFN_STEPS = [
   { id: 'company', number: '01', title: 'Company Details', shortTitle: 'Company' },
   { id: 'financialYear', number: '02', title: 'Financial Year Details', shortTitle: 'Financial Year' },
@@ -19,12 +20,14 @@ export const FORM_OPTIONS = {
     'Limited Liability Partnership (LLP)',
     'Other Corporate Entity',
   ],
+
   noOperationStatuses: [
     'Completely Dormant (No Operations)',
     'Pre-Commencement (Not Yet Operating)',
     'Operations Temporarily Suspended',
     'Ceased Commercial Operations',
   ],
+
   nonOperationReasons: [
     'Awaiting Regulatory / Licensing Approvals',
     'Restructuring or Strategic Review',
@@ -33,12 +36,14 @@ export const FORM_OPTIONS = {
     'Pending Winding-Up / Strike-Off Decision',
     'Other (Specify in Explanation)',
   ],
+
   businessActivityStatuses: [
     'No Revenue, No Trading & No Operating Expenses',
     'Minimal Statutory Compliance Maintenance Only',
     'Passive Asset / IP Holding Only',
     'Bank Account Inactive / Zero Transactions',
   ],
+
   designations: [
     'Director',
     'Managing Director',
@@ -46,14 +51,13 @@ export const FORM_OPTIONS = {
     'Authorized Corporate Officer',
     'Chief Financial Officer',
   ],
+
   declarationStatement:
     'I hereby declare and confirm on behalf of the above-named corporate entity that the company has not carried on any commercial or operational business activities during the specified financial year and reporting period, and that all particulars, officer records, and supporting attachments submitted in this CTFN – No Operation filing are true, complete, and accurate to the best of my knowledge and belief.',
-  schemaNotice:
-    'Configurable Form Schema: These CTFN sections and fields are structured for enterprise workflow configuration. Verify official CTFN statutory rules and legal declaration wording prior to production deployment.',
 };
 
 export const UPLOAD_POLICY = {
-  maxFileSizeBytes: 10 * 1024 * 1024, // 10 MB
+  maxFileSizeBytes: 10 * 1024 * 1024,
   maxFileSizeLabel: '10 MB',
   allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png'],
   allowedExtensions: ['.pdf', '.jpg', '.jpeg', '.png'],
@@ -82,11 +86,13 @@ export function createInitialFormState() {
       email: '',
       contactNumber: '',
     },
+
     financialYearDetails: {
       startDate: '',
       endDate: '',
       reportingPeriod: '',
     },
+
     noOperationDetails: {
       status: '',
       periodOfNonOperation: '',
@@ -94,7 +100,9 @@ export function createInitialFormState() {
       businessActivityStatus: '',
       supportingExplanation: '',
     },
+
     directors: [createEmptyDirector('dir_initial_1')],
+
     secretaryDetails: {
       fullName: '',
       registrationNumber: '',
@@ -102,7 +110,9 @@ export function createInitialFormState() {
       email: '',
       contactNumber: '',
     },
+
     documents: [],
+
     declaration: {
       statement: FORM_OPTIONS.declarationStatement,
       authorizedPersonName: '',

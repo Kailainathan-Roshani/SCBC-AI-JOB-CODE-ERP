@@ -7,6 +7,7 @@ import {
   FormSelectField,
   SectionHeader,
 } from '../shared/FormControls';
+import '../../styles/formSections.css';
 
 export function Declaration({ data, errors, onChange }) {
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -19,24 +20,24 @@ export function Declaration({ data, errors, onChange }) {
         subtitle="Execute the formal corporate declaration confirming accuracy and non-operation status."
       />
 
-      <div className="ctfn-declaration-box">
+      <div className="declaration-box">
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            color: '#f3d778',
+            gap: '.5rem',
+            color: 'var(--gold)',
             fontWeight: 700,
-            marginBottom: 8,
+            marginBottom: '.5rem',
           }}
         >
           <ShieldAlert size={17} />
           <span>Formal Declaration Statement</span>
         </div>
-        <p>{data.statement}</p>
+        <p style={{ marginBottom: 0 }}>{data.statement}</p>
       </div>
 
-      <div className="ctfn-grid">
+      <div className="form-grid">
         <FormInputField
           id="dec-person-name"
           label="Authorized Person Name"
@@ -66,8 +67,8 @@ export function Declaration({ data, errors, onChange }) {
           error={errors.declarationDate}
         />
 
-        <div className="ctfn-field ctfn-field--full">
-          <label className="ctfn-checkbox-card" htmlFor="dec-confirm-checkbox">
+        <div className="field field-full">
+          <label className="check" htmlFor="dec-confirm-checkbox">
             <input
               id="dec-confirm-checkbox"
               type="checkbox"
@@ -75,13 +76,13 @@ export function Declaration({ data, errors, onChange }) {
               onChange={(e) => onChange('confirmed', e.target.checked)}
             />
             <div>
-              <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: 14 }}>
+              <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: '.94rem' }}>
                 Confirmation &amp; Authorization
               </div>
-              <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 2 }}>
+              <small style={{ display: 'block', marginTop: 2 }}>
                 I confirm that I am duly authorized to submit this CTFN No Operation declaration and
                 verify that all submitted information and attachments are accurate.
-              </div>
+              </small>
             </div>
           </label>
           <FieldError message={errors.confirmed} />

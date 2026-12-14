@@ -1,4 +1,5 @@
 import { FormInputField, FormTextareaField, SectionHeader } from '../shared/FormControls';
+import '../../styles/formSections.css';
 
 export function SecretaryDetails({ data, errors, onChange }) {
   return (
@@ -9,7 +10,7 @@ export function SecretaryDetails({ data, errors, onChange }) {
         subtitle="Provide the appointed Company Secretary's registration and contact details."
       />
 
-      <div className="ctfn-grid">
+      <div className="form-grid">
         <FormInputField
           id="sec-full-name"
           label="Secretary Full Name"

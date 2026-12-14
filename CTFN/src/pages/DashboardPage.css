@@ -1,0 +1,218 @@
+/* Corporate CTFN Dashboard Layout (.hero2, .preview, .pv-row, .dot, KPIs, Quick Actions) */
+.hero2 {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 2rem;
+  align-items: center;
+  padding: .6rem 0 1.4rem;
+}
+
+.hero2 h1 {
+  font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+}
+
+.hero2 h1 span {
+  background: linear-gradient(90deg, var(--gold), var(--emerald));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero2 .lead {
+  font-size: 1.02rem;
+  max-width: 580px;
+}
+
+.trust {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+
+.trust span {
+  font-size: .8rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: .3rem .95rem;
+  background: rgba(17, 24, 39, .6);
+}
+
+.trust span::before {
+  content: "\2713";
+  color: var(--emerald);
+  margin-right: .4rem;
+  font-weight: 700;
+}
+
+.preview {
+  position: relative;
+}
+
+.preview::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(234, 179, 8, .45), rgba(16, 185, 129, .38), transparent 60%);
+  z-index: -1;
+  filter: blur(18px);
+  opacity: .5;
+}
+
+.preview .tag {
+  font-size: .72rem;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.pv-row {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: .9rem;
+}
+
+.pv-row:last-child {
+  border-bottom: 0;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  flex: none;
+}
+
+.dot.done {
+  background: var(--emerald);
+  border-color: var(--emerald);
+}
+
+.dot.now {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kpi-card {
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  padding: 1.2rem 1.25rem;
+  transition: transform .2s, border-color .2s;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+
+.kpi-card.gold {
+  border-color: rgba(234, 179, 8, .38);
+}
+
+.kpi-card.cyan {
+  border-color: rgba(34, 211, 238, .38);
+}
+
+.kpi-card.emerald {
+  border-color: rgba(16, 185, 129, .38);
+}
+
+.kpi-label {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.quick-btn {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius);
+  background: rgba(17, 24, 39, .68);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s, border-color .2s, background .2s;
+}
+
+.quick-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: rgba(21, 29, 43, .88);
+}
+
+.quick-btn .card-icon {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.quick-btn.emerald .card-icon {
+  background: rgba(16, 185, 129, .12);
+  border-color: rgba(16, 185, 129, .4);
+  color: var(--emerald);
+}
+
+.quick-btn.cyan .card-icon {
+  background: rgba(34, 211, 238, .12);
+  border-color: rgba(34, 211, 238, .4);
+  color: var(--cyan);
+}
+
+.section-tile {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  border-radius: 14px;
+  background: rgba(11, 15, 25, .65);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s, border-color .2s;
+}
+
+.section-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+
+@media (max-width: 1120px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .hero2 {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

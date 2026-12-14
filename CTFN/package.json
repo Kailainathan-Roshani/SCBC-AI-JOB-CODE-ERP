@@ -16,7 +16,8 @@
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.86.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",

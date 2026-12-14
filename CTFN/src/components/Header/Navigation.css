@@ -1,0 +1,243 @@
+/* Enterprise Portal Layout (.portal, .sidebar, .main) */
+.portal {
+  display: grid;
+  grid-template-columns: 264px 1fr;
+  min-height: calc(100vh - 60px);
+  transition: grid-template-columns .22s ease;
+}
+
+.portal.portal-collapsed {
+  grid-template-columns: 76px 1fr;
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: rgba(11, 15, 25, .64);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  position: sticky;
+  top: 60px;
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  z-index: 25;
+  overflow: hidden;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .85rem .9rem;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.side-title {
+  font-weight: 700;
+  font-size: .78rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(21, 29, 43, .75);
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: border-color .2s, color .2s, background .2s;
+}
+
+.sidebar-toggle:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(234, 179, 8, .1);
+}
+
+.sidebar-mobile-close {
+  display: none;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: .65rem .75rem 1.25rem;
+  scrollbar-width: thin;
+}
+
+.sidebar .label {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  color: #64748B;
+  margin: .95rem .65rem .35rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sidebar .label:first-child {
+  margin-top: .25rem;
+}
+
+.sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  color: var(--muted);
+  padding: .56rem .75rem;
+  border-radius: 10px;
+  font-size: .89rem;
+  font-weight: 500;
+  margin-bottom: 2px;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+
+.sidebar a:hover {
+  background: rgba(148, 163, 184, .08);
+  color: var(--text);
+}
+
+.sidebar a.active {
+  background: rgba(234, 179, 8, .12);
+  color: var(--gold);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.sidebar-link-main {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-link-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.sidebar-link-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar.collapsed .sidebar-head {
+  justify-content: center;
+  padding: .85rem .5rem;
+}
+
+.sidebar.collapsed .side-title,
+.sidebar.collapsed .label,
+.sidebar.collapsed .sidebar-link-text,
+.sidebar.collapsed .pill {
+  display: none;
+}
+
+.sidebar.collapsed a {
+  justify-content: center;
+  padding: .65rem .5rem;
+}
+
+.sidebar.collapsed .sidebar-link-main {
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.main {
+  padding: 1.6rem clamp(1rem, 2.8vw, 2.2rem) 2.5rem;
+  min-width: 0;
+}
+
+.portal-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .portal,
+  .portal.portal-collapsed {
+    display: block;
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(285px, 86vw);
+    height: 100vh;
+    z-index: 45;
+    background: rgba(11, 15, 25, .96);
+    transform: translateX(-105%);
+    transition: transform .24s ease;
+    box-shadow: 16px 0 44px rgba(0, 0, 0, .55);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Ensure mobile drawer always shows full menu labels even if collapsed on desktop */
+  .sidebar.collapsed .side-title,
+  .sidebar.collapsed .label,
+  .sidebar.collapsed .sidebar-link-text,
+  .sidebar.collapsed .pill {
+    display: initial;
+  }
+
+  .sidebar.collapsed a {
+    justify-content: space-between;
+    padding: .56rem .75rem;
+  }
+
+  .sidebar.collapsed .sidebar-link-main {
+    justify-content: flex-start;
+    flex: 1;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .sidebar-mobile-close {
+    display: inline-flex;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(11, 15, 25, .72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+}

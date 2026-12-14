@@ -1,19 +1,18 @@
 import { AlertCircle, Info } from 'lucide-react';
 import { FORM_OPTIONS } from '../../config/formSchema';
+import '../../styles/formSections.css';
 
 export function SectionHeader({ number, title, subtitle, showSchemaNotice = false }) {
   return (
     <>
-      <div className="ctfn-section-header">
-        <div>
-          <span className="ctfn-section-badge">SECTION {number}</span>
-          <h2 className="ctfn-section-title">{title}</h2>
-          {subtitle && <p className="ctfn-section-subtitle">{subtitle}</p>}
-        </div>
+      <div className="section-head-bar">
+        <span className="eyebrow">SECTION {number}</span>
+        <h2 style={{ marginTop: '.2rem' }}>{title}</h2>
+        {subtitle && <p style={{ marginBottom: 0 }}>{subtitle}</p>}
       </div>
 
       {showSchemaNotice && (
-        <div className="ctfn-schema-note">
+        <div className="notice">
           <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{FORM_OPTIONS.schemaNotice}</span>
         </div>
@@ -25,7 +24,7 @@ export function SectionHeader({ number, title, subtitle, showSchemaNotice = fals
 export function FieldError({ message }) {
   if (!message) return null;
   return (
-    <span className="ctfn-error-text" role="alert">
+    <span className="err" role="alert">
       <AlertCircle size={13} />
       <span>{message}</span>
     </span>
@@ -47,18 +46,18 @@ export function FormInputField({
   min,
 }) {
   return (
-    <div className={`ctfn-field ${fullWidth ? 'ctfn-field--full' : ''}`}>
-      <label className="ctfn-label" htmlFor={id}>
+    <div className={`field ${fullWidth ? 'field-full' : ''} ${error ? 'has-error' : ''}`}>
+      <label htmlFor={id}>
         <span>
           {label}
-          {required && <span className="ctfn-required-dot">*</span>}
+          {required && <span className="required-dot">*</span>}
         </span>
-        {hint && <span className="ctfn-label-hint">{hint}</span>}
+        {hint && <small>{hint}</small>}
       </label>
       <input
         id={id}
         type={type}
-        className={`ctfn-input ${error ? 'has-error' : ''}`}
+        className={`input ${error ? 'has-error' : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -82,16 +81,16 @@ export function FormSelectField({
   fullWidth = false,
 }) {
   return (
-    <div className={`ctfn-field ${fullWidth ? 'ctfn-field--full' : ''}`}>
-      <label className="ctfn-label" htmlFor={id}>
+    <div className={`field ${fullWidth ? 'field-full' : ''} ${error ? 'has-error' : ''}`}>
+      <label htmlFor={id}>
         <span>
           {label}
-          {required && <span className="ctfn-required-dot">*</span>}
+          {required && <span className="required-dot">*</span>}
         </span>
       </label>
       <select
         id={id}
-        className={`ctfn-select ${error ? 'has-error' : ''}`}
+        className={`input ${error ? 'has-error' : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -119,17 +118,17 @@ export function FormTextareaField({
   fullWidth = false,
 }) {
   return (
-    <div className={`ctfn-field ${fullWidth ? 'ctfn-field--full' : ''}`}>
-      <label className="ctfn-label" htmlFor={id}>
+    <div className={`field ${fullWidth ? 'field-full' : ''} ${error ? 'has-error' : ''}`}>
+      <label htmlFor={id}>
         <span>
           {label}
-          {required && <span className="ctfn-required-dot">*</span>}
+          {required && <span className="required-dot">*</span>}
         </span>
-        {hint && <span className="ctfn-label-hint">{hint}</span>}
+        {hint && <small>{hint}</small>}
       </label>
       <textarea
         id={id}
-        className={`ctfn-textarea ${error ? 'has-error' : ''}`}
+        className={`input ${error ? 'has-error' : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

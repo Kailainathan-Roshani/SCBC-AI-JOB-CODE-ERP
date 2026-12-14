@@ -1,26 +1,27 @@
 import { AlertTriangle, CheckCircle2, Edit3, FileText } from 'lucide-react';
 import { formatFileSize } from '../../services/storageService';
 import { SectionHeader } from '../shared/FormControls';
+import '../../styles/buttons.css';
+import '../../styles/formSections.css';
 
 function ReviewCard({ title, stepIndex, hasErrors, onEdit, fullWidth = false, children }) {
   return (
     <div
-      className={`ctfn-review-card ${fullWidth ? 'ctfn-review-card--full' : ''}`}
-      style={hasErrors ? { borderColor: 'var(--border-error)' } : undefined}
+      className={`review-card ${fullWidth ? 'field-full' : ''} ${hasErrors ? 'has-errors' : ''}`}
     >
-      <div className="ctfn-subcard-header" style={{ marginBottom: 14 }}>
-        <div className="ctfn-subcard-title" style={{ fontSize: 14.5 }}>
+      <div className="subcard-header" style={{ marginBottom: '.85rem' }}>
+        <div className="subcard-title" style={{ fontSize: '.95rem' }}>
           {hasErrors ? (
-            <AlertTriangle size={16} color="#fb7185" />
+            <AlertTriangle size={16} color="#F87171" />
           ) : (
-            <CheckCircle2 size={16} color="#34d399" />
+            <CheckCircle2 size={16} color="#10B981" />
           )}
           <span>{title}</span>
         </div>
 
         <button
           type="button"
-          className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
+          className="btn btn-sm"
           onClick={() => onEdit(stepIndex)}
         >
           <Edit3 size={13} />
@@ -35,8 +36,8 @@ function ReviewCard({ title, stepIndex, hasErrors, onEdit, fullWidth = false, ch
 function ReviewItem({ label, value }) {
   return (
     <div>
-      <dt className="ctfn-review-dt">{label}</dt>
-      <dd className="ctfn-review-dd">{value || '—'}</dd>
+      <dt className="review-dt">{label}</dt>
+      <dd className="review-dd">{value || '—'}</dd>
     </div>
   );
 }
@@ -63,14 +64,7 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
       />
 
       {!isValid && (
-        <div
-          className="ctfn-schema-note"
-          style={{
-            background: 'rgba(244, 63, 94, 0.12)',
-            borderColor: 'rgba(244, 63, 94, 0.45)',
-            color: '#fecdd3',
-          }}
-        >
+        <div className="notice error">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>Incomplete or Invalid Sections Detected:</strong> Please review the sections
@@ -80,21 +74,21 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
         </div>
       )}
 
-      <div className="ctfn-review-grid">
+      <div className="review-grid">
         <ReviewCard
           title="01. Company Details"
           stepIndex={0}
           hasErrors={Boolean(errorsByStep.company)}
           onEdit={onJumpToStep}
         >
-          <dl className="ctfn-review-dl">
+          <dl className="review-dl">
             <ReviewItem label="Registration No." value={companyDetails.registrationNumber} />
             <ReviewItem label="Company Name" value={companyDetails.companyName} />
             <ReviewItem label="Company Type" value={companyDetails.companyType} />
             <ReviewItem label="Incorporation Date" value={companyDetails.dateOfIncorporation} />
             <ReviewItem label="Email Address" value={companyDetails.email} />
             <ReviewItem label="Contact Number" value={companyDetails.contactNumber} />
-            <div style={{ gridColumn: '1 / -1' }}>
+            <div className="field-full">
               <ReviewItem
                 label="Registered Office Address"
                 value={companyDetails.registeredOfficeAddress}
@@ -109,10 +103,10 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           hasErrors={Boolean(errorsByStep.financialYear)}
           onEdit={onJumpToStep}
         >
-          <dl className="ctfn-review-dl">
+          <dl className="review-dl">
             <ReviewItem label="Start Date" value={financialYearDetails.startDate} />
             <ReviewItem label="End Date" value={financialYearDetails.endDate} />
-            <div style={{ gridColumn: '1 / -1' }}>
+            <div className="field-full">
               <ReviewItem
                 label="Relevant Reporting Period"
                 value={financialYearDetails.reportingPeriod}
@@ -128,7 +122,7 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           onEdit={onJumpToStep}
           fullWidth
         >
-          <dl className="ctfn-review-dl">
+          <dl className="review-dl">
             <ReviewItem label="No Operation Status" value={noOperationDetails.status} />
             <ReviewItem
               label="Period of Non-Operation"
@@ -139,7 +133,7 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
               label="Business Activity Status"
               value={noOperationDetails.businessActivityStatus}
             />
-            <div style={{ gridColumn: '1 / -1' }}>
+            <div className="field-full">
               <ReviewItem
                 label="Supporting Explanation"
                 value={noOperationDetails.supportingExplanation}
@@ -155,26 +149,18 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           onEdit={onJumpToStep}
           fullWidth
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="stack" style={{ gap: '.7rem' }}>
             {directors.map((dir, i) => (
-              <div
-                key={dir.id}
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: 10,
-                  background: 'rgba(13, 25, 53, 0.72)',
-                  border: '1px solid rgba(148, 163, 184, 0.14)',
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#f3d778', marginBottom: 8 }}>
+              <div key={dir.id} className="subcard" style={{ padding: '.85rem 1rem' }}>
+                <div style={{ fontSize: '.85rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '.5rem' }}>
                   Director #{i + 1}
                 </div>
-                <dl className="ctfn-review-dl">
+                <dl className="review-dl">
                   <ReviewItem label="Full Name" value={dir.fullName} />
                   <ReviewItem label="ID Number" value={dir.identificationNumber} />
                   <ReviewItem label="Email" value={dir.email} />
                   <ReviewItem label="Contact" value={dir.contactNumber} />
-                  <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="field-full">
                     <ReviewItem label="Residential Address" value={dir.residentialAddress} />
                   </div>
                 </dl>
@@ -189,12 +175,12 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           hasErrors={Boolean(errorsByStep.secretary)}
           onEdit={onJumpToStep}
         >
-          <dl className="ctfn-review-dl">
+          <dl className="review-dl">
             <ReviewItem label="Full Name" value={secretaryDetails.fullName} />
             <ReviewItem label="Registration No." value={secretaryDetails.registrationNumber} />
             <ReviewItem label="Email Address" value={secretaryDetails.email} />
             <ReviewItem label="Contact Number" value={secretaryDetails.contactNumber} />
-            <div style={{ gridColumn: '1 / -1' }}>
+            <div className="field-full">
               <ReviewItem label="Address" value={secretaryDetails.address} />
             </div>
           </dl>
@@ -207,38 +193,24 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           onEdit={onJumpToStep}
         >
           {documents.length === 0 ? (
-            <div style={{ fontSize: 13, color: '#fda4af' }}>
+            <div className="err">
               No documents attached yet. At least one supporting document is required.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="stack" style={{ gap: '.5rem' }}>
               {documents.map((docItem) => {
                 const docName =
                   docItem.documentName || docItem.originalFileName || docItem.name || 'Document';
                 const docSize = docItem.fileSize ?? docItem.size ?? 0;
                 return (
-                  <div
-                    key={docItem.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      fontSize: 13,
-                      padding: '8px 10px',
-                      borderRadius: 8,
-                      background: 'rgba(13, 25, 53, 0.72)',
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                      <FileText size={14} color="#22d3ee" />
+                  <div key={docItem.id} className="details-doc-row">
+                    <span className="row" style={{ gap: '.45rem', minWidth: 0 }}>
+                      <FileText size={14} color="#22D3EE" />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {docName}
                       </span>
                     </span>
-                    <span className="ctfn-mono" style={{ fontSize: 11.5, color: '#94a3b8' }}>
-                      {formatFileSize(docSize)}
-                    </span>
+                    <small className="ctfn-mono">{formatFileSize(docSize)}</small>
                   </div>
                 );
               })}
@@ -253,7 +225,7 @@ export function ReviewSubmit({ formData, validationSummary, onJumpToStep }) {
           onEdit={onJumpToStep}
           fullWidth
         >
-          <dl className="ctfn-review-dl">
+          <dl className="review-dl">
             <ReviewItem label="Authorized Person" value={declaration.authorizedPersonName} />
             <ReviewItem label="Designation" value={declaration.designation} />
             <ReviewItem label="Declaration Date" value={declaration.declarationDate} />

@@ -1,0 +1,23 @@
+/* Application Details View & Timeline */
+.details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.35rem;
+}
+
+.details-doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem .85rem;
+  border-radius: 12px;
+  background: rgba(11, 15, 25, .65);
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}

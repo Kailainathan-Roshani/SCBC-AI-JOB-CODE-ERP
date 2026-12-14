@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, Check, CircleDot } from 'lucide-react';
 import { ProgressIndicator } from '../ProgressIndicator/ProgressIndicator';
+import './HorizontalStepper.css';
 
 export function HorizontalStepper({
   steps,
@@ -25,47 +26,45 @@ export function HorizontalStepper({
   }, [currentStepIndex]);
 
   return (
-    <nav className="ctfn-stepper-card" aria-label="CTFN Form Sections">
-      <div className="ctfn-stepper-scroll" role="tablist" aria-orientation="horizontal">
-        {steps.map((step, index) => {
-          const isActive = index === currentStepIndex;
-          const isCompleted = Boolean(completedSteps[step.id]);
-          const hasError = Boolean(errorSteps[step.id]);
+    <nav className="glass stepper-card" aria-label="CTFN Form Sections">
+      <div className="steps-scroll">
+        <div className="steps" role="tablist" aria-orientation="horizontal">
+          {steps.map((step, index) => {
+            const isActive = index === currentStepIndex;
+            const isCompleted = Boolean(completedSteps[step.id]);
+            const hasError = Boolean(errorSteps[step.id]);
 
-          const classNames = ['ctfn-step-btn'];
-          if (isActive) classNames.push('is-active');
-          else if (isCompleted) classNames.push('is-completed');
-          if (hasError && !isActive) classNames.push('is-error');
+            const classNames = ['step-tab'];
+            if (isActive) classNames.push('active');
+            else if (isCompleted) classNames.push('done');
+            if (hasError && !isActive) classNames.push('error');
 
-          return (
-            <button
-              key={step.id}
-              ref={isActive ? activeBtnRef : null}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-current={isActive ? 'step' : undefined}
-              className={classNames.join(' ')}
-              onClick={() => onSelectStep(index)}
-            >
-              <div className="ctfn-step-top">
-                <span className="ctfn-step-num">{step.number}</span>
-                <span className="ctfn-step-indicator" aria-hidden="true">
+            return (
+              <button
+                key={step.id}
+                ref={isActive ? activeBtnRef : null}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-current={isActive ? 'step' : undefined}
+                className={classNames.join(' ')}
+                onClick={() => onSelectStep(index)}
+              >
+                <span className="step-num">{step.number}.</span>{' '}
+                <span>{step.title}</span>
+                <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center' }}>
                   {hasError && !isActive ? (
-                    <AlertCircle size={16} />
+                    <AlertCircle size={14} />
                   ) : isCompleted && !isActive ? (
                     <Check size={14} strokeWidth={3} />
                   ) : (
-                    <CircleDot size={15} />
+                    <CircleDot size={13} />
                   )}
                 </span>
-              </div>
-              <span className="ctfn-step-title">
-                {step.number}. {step.title}
-              </span>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <ProgressIndicator

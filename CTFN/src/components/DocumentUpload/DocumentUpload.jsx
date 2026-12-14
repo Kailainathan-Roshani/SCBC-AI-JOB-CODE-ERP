@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Download,
+  ExternalLink,
   Eye,
   FileImage,
   FileText,
@@ -12,7 +13,6 @@ import {
   Trash2,
   Upload,
   UploadCloud,
-  ExternalLink,
   X,
 } from 'lucide-react';
 import { UPLOAD_POLICY } from '../../config/formSchema';
@@ -22,6 +22,8 @@ import {
   formatFileSize,
 } from '../../services/storageService';
 import { FieldError, SectionHeader } from '../shared/FormControls';
+import '../../styles/buttons.css';
+import '../../styles/formSections.css';
 
 export function DocumentUpload({
   documents,
@@ -99,27 +101,18 @@ export function DocumentUpload({
         subtitle="Select corporate or supporting documents (PDF, JPG, JPEG, PNG up to 10 MB), choose their folder category, and upload securely."
       />
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 14,
-          flexWrap: 'wrap',
-          marginBottom: 14,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="row between" style={{ marginBottom: '.9rem' }}>
+        <div className="row">
           <label
             htmlFor="doc-category-select"
-            style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}
+            style={{ fontSize: '.85rem', fontWeight: 600, color: 'var(--muted)' }}
           >
             Default Storage Folder:
           </label>
           <select
             id="doc-category-select"
-            className="ctfn-select"
-            style={{ width: 'auto', minWidth: 220, padding: '8px 12px' }}
+            className="input"
+            style={{ width: 'auto', minWidth: 220, padding: '.48rem .75rem' }}
             value={defaultCategory}
             onChange={(e) => setDefaultCategory(e.target.value)}
           >
@@ -134,7 +127,7 @@ export function DocumentUpload({
         {readyOrFailedCount > 0 && (
           <button
             type="button"
-            className="ctfn-btn ctfn-btn--primary ctfn-btn--sm"
+            className="btn btn-gold btn-sm"
             onClick={onUploadAll}
             disabled={anyUploading}
           >
@@ -145,7 +138,7 @@ export function DocumentUpload({
       </div>
 
       <div
-        className={`ctfn-dropzone ${isDragOver ? 'is-dragover' : ''}`}
+        className={`dropzone ${isDragOver ? 'dragover' : ''}`}
         role="button"
         tabIndex={0}
         aria-label="Select supporting documents"
@@ -172,29 +165,28 @@ export function DocumentUpload({
           onChange={(e) => handleFilesSelected(e.target.files)}
         />
 
-        <UploadCloud size={38} color="#22d3ee" style={{ marginBottom: 10 }} />
-        <div style={{ fontSize: 16, fontWeight: 700, color: '#f8fafc', marginBottom: 4 }}>
-          Select Files — Drag &amp; drop or click to browse
+        <UploadCloud size={36} color="#22D3EE" style={{ marginBottom: 8 }} />
+        <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
+          Select Files &mdash; Drag &amp; drop or click to browse
         </div>
-        <div style={{ fontSize: 13, color: '#94a3b8' }}>
-          Supported formats: <strong style={{ color: '#f3d778' }}>PDF, JPG, JPEG, PNG</strong>{' '}
+        <small>
+          Supported formats: <strong style={{ color: 'var(--gold)' }}>PDF, JPG, JPEG, PNG</strong>{' '}
           &middot; Max size:{' '}
-          <strong style={{ color: '#f3d778' }}>{UPLOAD_POLICY.maxFileSizeLabel}</strong>
-        </div>
+          <strong style={{ color: 'var(--gold)' }}>{UPLOAD_POLICY.maxFileSizeLabel}</strong>
+        </small>
       </div>
 
       {error && (
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: '.75rem' }}>
           <FieldError message={error} />
         </div>
       )}
 
-      {/* Selected / Pending / Failed Upload Queue */}
       {pendingFiles.length > 0 && (
-        <div className="ctfn-file-list" aria-label="Selected files ready for upload">
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#22d3ee', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <div className="file-list" aria-label="Selected files ready for upload">
+          <span className="eyebrow" style={{ color: 'var(--cyan)' }}>
             Selected Files Queue ({pendingFiles.length})
-          </div>
+          </span>
 
           {pendingFiles.map((item) => {
             const isItemPdf =
@@ -204,17 +196,16 @@ export function DocumentUpload({
             return (
               <div
                 key={item.tempId}
-                className="ctfn-file-item"
-                style={
+                className={`file-item ${
                   item.status === 'failed'
-                    ? { borderColor: 'var(--border-error)' }
+                    ? 'failed'
                     : item.status === 'uploading'
-                      ? { borderColor: 'var(--border-cyan)' }
-                      : undefined
-                }
+                      ? 'uploading'
+                      : ''
+                }`}
               >
-                <div className="ctfn-file-meta">
-                  <div className="ctfn-file-icon">
+                <div className="file-meta">
+                  <div className="file-icon">
                     {item.status === 'uploading' ? (
                       <Loader2 size={18} className="ctfn-spin" />
                     ) : isItemPdf ? (
@@ -225,27 +216,20 @@ export function DocumentUpload({
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ctfn-file-name">{item.file.name}</div>
-                    <div className="ctfn-file-sub">
+                    <div className="file-name">{item.file.name}</div>
+                    <div className="file-sub">
                       <span>{formatFileSize(item.file.size)}</span>
                       <span>{item.file.type || (isItemPdf ? 'application/pdf' : 'image')}</span>
                       {item.status === 'ready' && (
-                        <span style={{ color: '#f3d778' }}>Selected — Ready to Upload</span>
+                        <span style={{ color: 'var(--gold)' }}>Selected &mdash; Ready to Upload</span>
                       )}
                       {item.status === 'uploading' && (
-                        <span style={{ color: '#22d3ee' }}>
+                        <span style={{ color: 'var(--cyan)' }}>
                           Uploading to Cloudinary... {item.progress}%
                         </span>
                       )}
                       {item.status === 'failed' && (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            color: '#fda4af',
-                          }}
-                        >
+                        <span style={{ color: 'var(--bad)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <AlertCircle size={12} />
                           Upload Failed
                         </span>
@@ -253,27 +237,24 @@ export function DocumentUpload({
                     </div>
 
                     {item.status === 'uploading' && (
-                      <div className="ctfn-upload-progress">
-                        <div
-                          className="ctfn-upload-progress-fill"
-                          style={{ width: `${item.progress}%` }}
-                        />
+                      <div className="progress" style={{ marginTop: 6 }}>
+                        <div style={{ width: `${item.progress}%` }} />
                       </div>
                     )}
 
                     {item.status === 'failed' && item.error && (
-                      <div style={{ fontSize: 12, color: '#fda4af', marginTop: 6 }}>
+                      <div className="err" style={{ marginTop: 4 }}>
                         {item.error}
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="row" style={{ gap: '.5rem' }}>
                   <select
                     aria-label={`Folder category for ${item.file.name}`}
-                    className="ctfn-select"
-                    style={{ width: 'auto', padding: '6px 10px', fontSize: 12.5 }}
+                    className="input"
+                    style={{ width: 'auto', padding: '.38rem .65rem', fontSize: '.82rem' }}
                     value={item.category}
                     disabled={item.status === 'uploading'}
                     onChange={(e) => onChangePendingCategory(item.tempId, e.target.value)}
@@ -288,7 +269,7 @@ export function DocumentUpload({
                   {item.status === 'ready' && (
                     <button
                       type="button"
-                      className="ctfn-btn ctfn-btn--primary ctfn-btn--sm"
+                      className="btn btn-gold btn-sm"
                       onClick={() => onUploadSingle(item.tempId)}
                     >
                       <Upload size={14} />
@@ -299,7 +280,7 @@ export function DocumentUpload({
                   {item.status === 'failed' && (
                     <button
                       type="button"
-                      className="ctfn-btn ctfn-btn--gold ctfn-btn--sm"
+                      className="btn btn-gold btn-sm"
                       onClick={() => onRetryUpload(item.tempId)}
                     >
                       <RotateCcw size={14} />
@@ -310,7 +291,7 @@ export function DocumentUpload({
                   {item.status !== 'uploading' && (
                     <button
                       type="button"
-                      className="ctfn-btn ctfn-btn--danger-ghost"
+                      className="btn btn-danger btn-sm"
                       onClick={() => onDiscardPending(item.tempId)}
                       aria-label={`Discard ${item.file.name}`}
                     >
@@ -325,12 +306,9 @@ export function DocumentUpload({
         </div>
       )}
 
-      {/* Uploaded Documents Persisted in Cloudinary + Cloud Firestore */}
       {documents.length > 0 && (
-        <div className="ctfn-file-list" aria-label="Uploaded documents">
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#34d399', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-            Uploaded Documents ({documents.length})
-          </div>
+        <div className="file-list" aria-label="Uploaded documents">
+          <span className="eyebrow">Uploaded Documents ({documents.length})</span>
 
           {documents.map((docItem) => {
             const name =
@@ -342,18 +320,18 @@ export function DocumentUpload({
             const isDeleting = deletingDocId === docItem.id;
 
             return (
-              <div key={docItem.id} className="ctfn-file-item">
-                <div className="ctfn-file-meta">
-                  <div className="ctfn-file-icon">
+              <div key={docItem.id} className="file-item">
+                <div className="file-meta">
+                  <div className="file-icon">
                     {isDocPdf ? <FileText size={18} /> : <FileImage size={18} />}
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="ctfn-file-name">{name}</div>
-                    <div className="ctfn-file-sub">
+                    <div className="file-name">{name}</div>
+                    <div className="file-sub">
                       <span>{formatFileSize(size)}</span>
                       <span>{isDocPdf ? 'PDF Document' : 'Image Attachment'}</span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <FolderOpen size={12} color="#f3d778" />
+                        <FolderOpen size={12} color="#EAB308" />
                         {docItem.category || 'Supporting_Documents'}
                       </span>
                       <span
@@ -361,38 +339,22 @@ export function DocumentUpload({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          color: '#34d399',
+                          color: 'var(--emerald)',
                         }}
                       >
                         <CheckCircle2 size={12} />
                         Uploaded to Cloudinary
                       </span>
                     </div>
-                    {(docItem.publicId || docItem.storagePath) && (
-                      <div
-                        className="ctfn-mono"
-                        style={{
-                          fontSize: 11,
-                          color: '#64748b',
-                          marginTop: 4,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title={docItem.publicId || docItem.storagePath}
-                      >
-                        {docItem.publicId || docItem.storagePath}
-                      </div>
-                    )}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="row" style={{ gap: '.5rem' }}>
                   {docUrl && (
                     <>
                       <button
                         type="button"
-                        className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
+                        className="btn btn-sm"
                         onClick={() => setPreviewDoc(docItem)}
                         disabled={isDeleting}
                       >
@@ -402,7 +364,7 @@ export function DocumentUpload({
 
                       <button
                         type="button"
-                        className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
+                        className="btn btn-sm"
                         onClick={() => handleDownloadFile(docItem)}
                         disabled={isDeleting}
                       >
@@ -414,16 +376,12 @@ export function DocumentUpload({
 
                   <button
                     type="button"
-                    className="ctfn-btn ctfn-btn--danger-ghost"
+                    className="btn btn-danger btn-sm"
                     onClick={() => onRemoveDocument(docItem)}
                     disabled={isDeleting}
                     aria-label={`Remove ${name}`}
                   >
-                    {isDeleting ? (
-                      <Loader2 size={14} className="ctfn-spin" />
-                    ) : (
-                      <Trash2 size={14} />
-                    )}
+                    {isDeleting ? <Loader2 size={14} className="ctfn-spin" /> : <Trash2 size={14} />}
                     <span>{isDeleting ? 'Removing...' : 'Remove'}</span>
                   </button>
                 </div>
@@ -435,38 +393,37 @@ export function DocumentUpload({
 
       {previewDoc && (
         <div
-          className="ctfn-modal-backdrop"
+          className="modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-label={`Preview ${previewName}`}
           onClick={() => setPreviewDoc(null)}
         >
-          <div className="ctfn-modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="ctfn-modal-header">
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                <div style={{ fontSize: '.98rem', fontWeight: 700, color: 'var(--text)' }}>
                   {previewName}
                 </div>
-                <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                <small>
                   {formatFileSize(previewSize)} &middot; {previewType}
-                </div>
+                </small>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="row" style={{ gap: '.5rem' }}>
                 {previewUrl && (
                   <>
                     <a
                       href={previewUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
-                      style={{ textDecoration: 'none' }}
+                      className="btn btn-sm"
                     >
                       <ExternalLink size={14} />
                       <span>Open</span>
                     </a>
                     <button
                       type="button"
-                      className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
+                      className="btn btn-sm"
                       onClick={() => handleDownloadFile(previewDoc)}
                     >
                       <Download size={14} />
@@ -476,7 +433,7 @@ export function DocumentUpload({
                 )}
                 <button
                   type="button"
-                  className="ctfn-btn ctfn-btn--secondary ctfn-btn--sm"
+                  className="btn btn-sm"
                   onClick={() => setPreviewDoc(null)}
                 >
                   <X size={15} />
@@ -485,18 +442,14 @@ export function DocumentUpload({
               </div>
             </div>
 
-            <div className="ctfn-modal-body">
+            <div className="modal-body">
               {isPreviewPdf ? (
-                <iframe
-                  title={previewName}
-                  src={previewUrl}
-                  style={{ width: '100%', height: '65vh', border: 'none', borderRadius: 8 }}
-                />
+                <iframe title={previewName} src={previewUrl} className="preview-frame" />
               ) : (
                 <img
                   src={previewUrl}
                   alt={previewName}
-                  style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: 8 }}
+                  style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 12 }}
                 />
               )}
             </div>

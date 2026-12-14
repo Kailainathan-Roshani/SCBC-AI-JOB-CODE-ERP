@@ -5,6 +5,7 @@ import {
   FormTextareaField,
   SectionHeader,
 } from '../shared/FormControls';
+import '../../styles/formSections.css';
 
 export function NoOperation({ data, errors, onChange }) {
   return (
@@ -15,7 +16,7 @@ export function NoOperation({ data, errors, onChange }) {
         subtitle="Provide the company's dormancy classification, period of inactivity, and supporting rationale."
       />
 
-      <div className="ctfn-grid">
+      <div className="form-grid">
         <FormSelectField
           id="noop-status"
           label="No Operation Status"

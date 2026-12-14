@@ -1,0 +1,59 @@
+/* Applications Directory Filter Bar & Search Controls */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .9rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 440px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-input {
+  padding-left: 38px !important;
+}
+
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  padding: .42rem .9rem;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgba(11, 15, 25, .65);
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.filter-pill:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.filter-pill.active {
+  border-color: var(--gold);
+  color: #0B0F19;
+  background: linear-gradient(135deg, var(--gold), #CA8A04);
+  font-weight: 700;
+}

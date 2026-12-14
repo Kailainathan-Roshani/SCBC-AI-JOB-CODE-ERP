@@ -1,55 +1,70 @@
-import { AlertTriangle, Building2, Cloud, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Building2, Cloud, Menu, ShieldCheck, X } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import './Header.css';
 
-export function Header({ referenceNumber, isSubmitted, firebaseConfigured }) {
+export function Header({
+  referenceNumber,
+  isSubmitted,
+  firebaseConfigured,
+  showFilingRef = false,
+  portalTitle = 'CTFN System',
+  mobileNavOpen = false,
+  onToggleMobileNav,
+}) {
   return (
-    <header className="ctfn-header">
-      <div className="ctfn-container">
-        <div className="ctfn-header-inner">
-          <div className="ctfn-brand">
-            <div className="ctfn-brand-emblem" aria-hidden="true">
-              <Building2 size={24} />
-            </div>
-            <div className="ctfn-brand-text">
-              <div className="ctfn-brand-eyebrow">
-                <span>Corporate Governance &amp; Compliance Portal</span>
-              </div>
-              <h1 className="ctfn-brand-title">
-                CTFN – No Operation Company Management System
-              </h1>
-            </div>
-          </div>
-
-          <div className="ctfn-header-meta">
-            <div className="ctfn-meta-pill ctfn-meta-pill--gold">
-              <ShieldCheck size={15} />
-              <span>Filing Ref:</span>
-              <strong className="ctfn-mono">{referenceNumber}</strong>
-            </div>
-
-            <div
-              className={`ctfn-meta-pill ${
-                isSubmitted
-                  ? 'ctfn-meta-pill--emerald'
-                  : firebaseConfigured
-                    ? 'ctfn-meta-pill--cyan'
-                    : ''
-              }`}
-              title={
-                firebaseConfigured
-                  ? 'Connected to Cloud Firestore & Firebase Storage'
-                  : 'Firebase environment variables missing or invalid'
-              }
+    <header className="topbar">
+      <div className="container topbar-inner">
+        <div className="topbar-left">
+          {onToggleMobileNav && (
+            <button
+              type="button"
+              className="menu-btn"
+              aria-expanded={mobileNavOpen}
+              aria-label="Toggle navigation menu"
+              onClick={onToggleMobileNav}
             >
-              {firebaseConfigured ? <Cloud size={15} /> : <AlertTriangle size={15} color="#fb7185" />}
-              <span>
-                {isSubmitted
-                  ? 'Submitted'
-                  : firebaseConfigured
-                    ? 'Cloud Firestore Active'
-                    : 'Firebase Not Configured'}
-              </span>
-            </div>
-          </div>
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          )}
+
+          <NavLink to="/" className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              <Building2 size={20} />
+            </span>
+            <span className="brand-text">
+              <strong>{portalTitle}</strong>
+              <small>No Operation Company Management System</small>
+            </span>
+          </NavLink>
+        </div>
+
+        <div className="header-meta">
+          {showFilingRef && referenceNumber && (
+            <span className="badge gold ctfn-mono">
+              <ShieldCheck size={13} />
+              <span>Ref: {referenceNumber}</span>
+            </span>
+          )}
+
+          <span
+            className={`badge ${
+              isSubmitted ? 'ok' : firebaseConfigured ? 'cyan' : 'bad'
+            }`}
+            title={
+              firebaseConfigured
+                ? 'Connected to Cloud Firestore & Document Storage'
+                : 'Firebase environment variables missing or invalid'
+            }
+          >
+            {firebaseConfigured ? <Cloud size={13} /> : <AlertTriangle size={13} />}
+            <span>
+              {isSubmitted
+                ? 'Submitted'
+                : firebaseConfigured
+                  ? 'Firestore Active'
+                  : 'Config Missing'}
+            </span>
+          </span>
         </div>
       </div>
     </header>

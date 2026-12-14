@@ -1,4 +1,15 @@
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { formatFirebaseError, getFirebaseServices } from '../firebase/firebaseConfig';
 
 const COLLECTION_NAME = 'ctfn_submissions';
@@ -34,6 +45,22 @@ export function generateReferenceNumber() {
   const d = String(now.getDate()).padStart(2, '0');
   const suffix = randomFromAlphabet(6, REF_ALPHABET);
   return `CTFN-${y}${m}${d}-${suffix}`;
+}
+
+export function normalizeApplicationStatus(rawStatus) {
+  const val = String(rawStatus || 'draft').toLowerCase();
+  if (val === 'completed') return 'Completed';
+  if (val === 'submitted') return 'Submitted';
+  if (val === 'pending') return 'Pending';
+  return 'Draft';
+}
+
+export function resolveTimestampIso(ts) {
+  if (!ts) return '';
+  if (typeof ts === 'string') return ts;
+  if (typeof ts?.toDate === 'function') return ts.toDate().toISOString();
+  if (ts instanceof Date) return ts.toISOString();
+  return '';
 }
 
 function sanitizeDocumentsForStore(documents = [], applicationId = '') {
@@ -109,6 +136,63 @@ export function clearActiveSubmissionPointer() {
   }
 }
 
+function normalizeRecordDoc(id, data = {}) {
+  return {
+    id,
+    submissionId: data.submissionId || id,
+    referenceNumber: data.referenceNumber || id,
+    rawStatus: data.status || 'draft',
+    statusLabel: normalizeApplicationStatus(data.status),
+    companyDetails: data.companyDetails || {},
+    financialYearDetails: data.financialYearDetails || {},
+    noOperationDetails: data.noOperationDetails || {},
+    directors: Array.isArray(data.directors) ? data.directors : [],
+    secretaryDetails: data.secretaryDetails || {},
+    documents: Array.isArray(data.documents) ? data.documents : [],
+    declaration: data.declaration || {},
+    createdAtIso: resolveTimestampIso(data.createdAt) || data.submittedAtClient || '',
+    updatedAtIso: resolveTimestampIso(data.updatedAt) || data.submittedAtClient || '',
+    submittedAtIso: resolveTimestampIso(data.submittedAt) || data.submittedAtClient || '',
+  };
+}
+
+export function subscribeAllApplications(onData, onError) {
+  let db;
+  try {
+    db = requireFirestore();
+  } catch (err) {
+    if (onError) onError(err);
+    onData([]);
+    return () => {};
+  }
+
+  const colRef = collection(db, COLLECTION_NAME);
+  const q = query(colRef, orderBy('updatedAt', 'desc'));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const records = snapshot.docs.map((snap) => normalizeRecordDoc(snap.id, snap.data()));
+      onData(records);
+    },
+    (err) => {
+      if (onError) onError(new Error(formatFirebaseError(err, 'Cloud Firestore list applications')));
+    }
+  );
+}
+
+export async function listAllApplications() {
+  const db = requireFirestore();
+  try {
+    const colRef = collection(db, COLLECTION_NAME);
+    const q = query(colRef, orderBy('updatedAt', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((snap) => normalizeRecordDoc(snap.id, snap.data()));
+  } catch (err) {
+    throw new Error(formatFirebaseError(err, 'Cloud Firestore list applications'));
+  }
+}
+
 export async function createFormRecord(submissionId, referenceNumber, formData) {
   const db = requireFirestore();
   const payload = buildPayload(submissionId, referenceNumber, formData, 'draft');
@@ -155,7 +239,7 @@ export async function retrieveFormRecord(submissionId) {
     const docRef = doc(db, COLLECTION_NAME, submissionId);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
-    return { ...snap.data(), storageMode: 'firebase' };
+    return { ...snap.data(), ...normalizeRecordDoc(snap.id, snap.data()), storageMode: 'firebase' };
   } catch (err) {
     throw new Error(formatFirebaseError(err, 'Cloud Firestore retrieve'));
   }
@@ -166,6 +250,20 @@ export async function saveDraft({ submissionId, referenceNumber, formData, exist
     return updateFormRecord(submissionId, referenceNumber, formData);
   }
   return createFormRecord(submissionId, referenceNumber, formData);
+}
+
+export async function updateApplicationStatus(submissionId, nextStatus) {
+  const db = requireFirestore();
+  try {
+    const docRef = doc(db, COLLECTION_NAME, submissionId);
+    await updateDoc(docRef, {
+      status: nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+    return { submissionId, status: nextStatus };
+  } catch (err) {
+    throw new Error(formatFirebaseError(err, 'Cloud Firestore status update'));
+  }
 }
 
 export async function submitFinalApplication({ submissionId, referenceNumber, formData }) {
@@ -204,5 +302,41 @@ export async function submitFinalApplication({ submissionId, referenceNumber, fo
     };
   } catch (err) {
     throw new Error(formatFirebaseError(err, 'Cloud Firestore final submission'));
+  }
+}
+
+const SETTINGS_COLLECTION = 'ctfn_settings';
+const PORTAL_CONFIG_DOC_ID = 'portal_config';
+
+export async function retrieveCtfnSettings() {
+  const { configured } = getFirebaseServices();
+  if (!configured) return null;
+  const db = requireFirestore();
+  try {
+    const snap = await getDoc(doc(db, SETTINGS_COLLECTION, PORTAL_CONFIG_DOC_ID));
+    if (!snap.exists()) return null;
+    return snap.data();
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCtfnSettings(settingsPayload) {
+  const db = requireFirestore();
+  try {
+    await setDoc(
+      doc(db, SETTINGS_COLLECTION, PORTAL_CONFIG_DOC_ID),
+      {
+        portalTitle: String(settingsPayload.portalTitle || '').trim(),
+        defaultDeclarationStatement: String(settingsPayload.defaultDeclarationStatement || '').trim(),
+        schemaNotice: String(settingsPayload.schemaNotice || '').trim(),
+        autoSaveEnabled: Boolean(settingsPayload.autoSaveEnabled),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    throw new Error(formatFirebaseError(err, 'Cloud Firestore settings update'));
   }
 }

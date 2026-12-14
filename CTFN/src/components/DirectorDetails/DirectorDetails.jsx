@@ -1,5 +1,7 @@
 import { Plus, Trash2, UserCheck } from 'lucide-react';
 import { FieldError, FormInputField, FormTextareaField, SectionHeader } from '../shared/FormControls';
+import '../../styles/buttons.css';
+import '../../styles/formSections.css';
 
 export function DirectorDetails({
   directors,
@@ -17,17 +19,17 @@ export function DirectorDetails({
       />
 
       {errors._general && (
-        <div style={{ marginBottom: 16 }}>
+        <div style={{ marginBottom: '1rem' }}>
           <FieldError message={errors._general} />
         </div>
       )}
 
-      <div className="ctfn-director-stack">
+      <div className="stack">
         {directors.map((director, idx) => (
-          <div key={director.id} className="ctfn-subcard">
-            <div className="ctfn-subcard-header">
-              <div className="ctfn-subcard-title">
-                <UserCheck size={18} color="#22d3ee" />
+          <div key={director.id} className="subcard">
+            <div className="subcard-header">
+              <div className="subcard-title">
+                <UserCheck size={18} color="#22D3EE" />
                 <span>
                   Director #{idx + 1}
                   {director.fullName ? ` — ${director.fullName}` : ''}
@@ -37,7 +39,7 @@ export function DirectorDetails({
               {directors.length > 1 && (
                 <button
                   type="button"
-                  className="ctfn-btn ctfn-btn--danger-ghost"
+                  className="btn btn-danger btn-sm"
                   onClick={() => onRemoveDirector(director.id)}
                   aria-label={`Remove Director ${idx + 1}`}
                 >
@@ -47,7 +49,7 @@ export function DirectorDetails({
               )}
             </div>
 
-            <div className="ctfn-grid">
+            <div className="form-grid">
               <FormInputField
                 id={`director-${idx}-name`}
                 label="Director Full Name"
@@ -100,8 +102,8 @@ export function DirectorDetails({
         ))}
       </div>
 
-      <div style={{ marginTop: 18 }}>
-        <button type="button" className="ctfn-btn ctfn-btn--secondary" onClick={onAddDirector}>
+      <div style={{ marginTop: '1.15rem' }}>
+        <button type="button" className="btn" onClick={onAddDirector}>
           <Plus size={16} />
           <span>Add Another Director</span>
         </button>

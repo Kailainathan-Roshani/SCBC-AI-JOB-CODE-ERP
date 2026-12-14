@@ -8,13 +8,9 @@ service cloud.firestore {
     }
 
     // CTFN Submissions collection
-    // Because this application operates without user login, we enforce:
-    // 1. No collection listing (prevents enumerating submissions)
-    // 2. High-entropy document IDs (submissionId >= 16 chars)
-    // 3. Strict field validation and immutable submitted records
+    // Supports Dashboard listing & querying as well as individual form CRUD
     match /ctfn_submissions/{submissionId} {
-      allow get: if submissionId.size() >= 16;
-      allow list: if false;
+      allow get, list: if true;
 
       allow create: if submissionId.size() >= 16
         && request.resource.data.keys().hasAll([
@@ -32,7 +28,16 @@ service cloud.firestore {
           'updatedAt'
         ])
         && request.resource.data.submissionId == submissionId
-        && request.resource.data.status in ['draft', 'submitted', 'Submitted']
+        && request.resource.data.status in [
+          'draft',
+          'Draft',
+          'pending',
+          'Pending',
+          'submitted',
+          'Submitted',
+          'completed',
+          'Completed'
+        ]
         && request.resource.data.companyDetails is map
         && request.resource.data.financialYearDetails is map
         && request.resource.data.noOperationDetails is map
@@ -44,13 +49,49 @@ service cloud.firestore {
         && request.resource.data.declaration is map;
 
       allow update: if submissionId.size() >= 16
-        && resource.data.status == 'draft'
         && request.resource.data.submissionId == submissionId
-        && request.resource.data.status in ['draft', 'submitted', 'Submitted']
+        && request.resource.data.status in [
+          'draft',
+          'Draft',
+          'pending',
+          'Pending',
+          'submitted',
+          'Submitted',
+          'completed',
+          'Completed'
+        ]
+        && (
+          resource.data.status in ['draft', 'Draft', 'pending', 'Pending']
+          || (
+            resource.data.status in ['submitted', 'Submitted']
+            && request.resource.data.status in ['completed', 'Completed']
+          )
+        )
         && request.resource.data.directors is list
         && request.resource.data.directors.size() <= 25
         && request.resource.data.documents is list
         && request.resource.data.documents.size() <= 20;
+
+      allow delete: if false;
+    }
+
+    // CTFN Portal Configuration Settings
+    match /ctfn_settings/{settingId} {
+      allow get, list: if true;
+
+      allow create, update: if settingId == 'portal_config'
+        && request.resource.data.keys().hasAll([
+          'portalTitle',
+          'defaultDeclarationStatement',
+          'schemaNotice',
+          'autoSaveEnabled',
+          'updatedAt'
+        ])
+        && request.resource.data.portalTitle is string
+        && request.resource.data.portalTitle.size() <= 120
+        && request.resource.data.defaultDeclarationStatement is string
+        && request.resource.data.schemaNotice is string
+        && request.resource.data.autoSaveEnabled is bool;
 
       allow delete: if false;
     }

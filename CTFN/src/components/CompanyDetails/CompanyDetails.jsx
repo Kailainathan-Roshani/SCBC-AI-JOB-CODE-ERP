@@ -6,6 +6,7 @@ import {
   FormTextareaField,
   SectionHeader,
 } from '../shared/FormControls';
+import '../../styles/formSections.css';
 
 export function CompanyDetails({ data, errors, onChange }) {
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -19,7 +20,7 @@ export function CompanyDetails({ data, errors, onChange }) {
         showSchemaNotice
       />
 
-      <div className="ctfn-grid">
+      <div className="form-grid">
         <FormInputField
           id="company-reg-number"
           label="Company Registration Number"

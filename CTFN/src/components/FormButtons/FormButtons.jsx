@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight, Loader2, Save, Send } from 'lucide-react';
+import '../../styles/buttons.css';
+import './FormButtons.css';
 
 export function FormButtons({
   isFirstStep,
@@ -12,11 +14,11 @@ export function FormButtons({
   isUploadingDocs,
 }) {
   return (
-    <div className="ctfn-actions-bar">
-      <div className="ctfn-actions-group">
+    <div className="glass actions-bar">
+      <div className="actions-group">
         <button
           type="button"
-          className="ctfn-btn ctfn-btn--secondary"
+          className="btn"
           onClick={onPrevious}
           disabled={isFirstStep || isSubmitting}
         >
@@ -26,7 +28,7 @@ export function FormButtons({
 
         <button
           type="button"
-          className="ctfn-btn ctfn-btn--gold"
+          className="btn btn-gold"
           onClick={onSaveProgress}
           disabled={isSaving || isSubmitting}
         >
@@ -35,11 +37,11 @@ export function FormButtons({
         </button>
       </div>
 
-      <div className="ctfn-actions-group">
+      <div className="actions-group">
         {!isLastStep ? (
           <button
             type="button"
-            className="ctfn-btn ctfn-btn--primary"
+            className="btn btn-gold"
             onClick={onNext}
             disabled={isUploadingDocs || isSubmitting}
           >
@@ -49,7 +51,7 @@ export function FormButtons({
         ) : (
           <button
             type="button"
-            className="ctfn-btn ctfn-btn--emerald"
+            className="btn btn-green"
             onClick={onFinalSubmit}
             disabled={isSubmitting || isUploadingDocs}
           >

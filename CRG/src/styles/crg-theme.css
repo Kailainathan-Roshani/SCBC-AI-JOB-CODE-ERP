@@ -1,0 +1,359 @@
+
+/* SCBC CRG - CRP Aligned Premium Dark Theme */
+
+:root,
+[data-bs-theme="dark"] {
+  --crg-bg: #0b0f19;
+  --crg-panel: #111827;
+  --crg-panel-elevated: #151d2b;
+  --crg-gold: #eab308;
+  --crg-emerald: #10b981;
+  --crg-cyan: #22d3ee;
+  --crg-line: rgba(148, 163, 184, 0.15);
+
+  --bs-body-bg: #0b0f19;
+  --bs-body-color: #f1f5f9;
+  --bs-secondary-color: #94a3b8;
+  --bs-tertiary-bg: #111827;
+  --bs-border-color: var(--crg-line);
+  --bs-card-bg: rgba(21, 29, 43, 0.75);
+  --bs-card-cap-bg: transparent;
+  --bs-link-color: #94a3b8;
+  --bs-link-hover-color: #eab308;
+}
+
+/* ===============================
+   GLOBAL BACKGROUND
+================================ */
+
+html,
+body,
+#root {
+  min-height: 100vh;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, "Segoe UI", system-ui,
+    -apple-system, sans-serif;
+  color: #f1f5f9;
+  background: linear-gradient(
+    180deg,
+    #0e111b 0%,
+    #0b0f19 65%,
+    #0b1720 100%
+  );
+  background-attachment: fixed;
+}
+
+/* Bottom city skyline */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 280px;
+  background-image: url("/city-skyline.svg");
+  background-size: cover;
+  background-position: bottom center;
+  background-repeat: no-repeat;
+  opacity: 0.40;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===============================
+   TOP HEADER
+================================ */
+
+.crg-topbar {
+  background: rgba(14, 17, 27, 0.94) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--crg-line);
+  box-shadow: none;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+/* ===============================
+   SIDEBAR
+================================ */
+
+.crg-sidebar {
+  background: rgba(14, 17, 27, 0.76) !important;
+  border-right: 1px solid var(--crg-line) !important;
+  backdrop-filter: blur(4px);
+}
+
+.crg-sidebar .nav-link {
+  color: #94a3b8;
+  padding: 12px 14px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  border-left: 3px solid transparent;
+  transition: all 0.18s ease;
+}
+
+.crg-sidebar .nav-link:hover {
+  background: rgba(148, 163, 184, 0.06);
+  color: #ffffff;
+}
+
+.crg-sidebar .nav-link.active {
+  background: rgba(234, 179, 8, 0.10);
+  color: #eab308;
+  border-left: 3px solid #eab308;
+}
+
+/* ===============================
+   CLEAN PANELS
+================================ */
+
+.card {
+  --bs-card-bg: rgba(21, 29, 43, 0.75);
+  background: var(--bs-card-bg);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 18px;
+  box-shadow: none !important;
+}
+
+.card-header,
+.card-footer {
+  background: transparent;
+  border-color: var(--crg-line);
+  padding: 16px 20px;
+}
+
+.card-body {
+  padding: 24px;
+}
+
+.shadow,
+.shadow-sm,
+.shadow-lg {
+  box-shadow: none !important;
+}
+
+/* Flat dashboard statistics */
+
+.card:has(.display-6) {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.display-6 {
+  font-size: 2rem;
+  font-weight: 650;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===============================
+   FORM INPUTS
+================================ */
+
+.form-label {
+  color: #a1aaba;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.form-control,
+.form-select {
+  min-height: 48px;
+  background-color: rgba(14, 19, 30, 0.92);
+  color: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: none;
+}
+
+.form-control::placeholder {
+  color: #64748b;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #101622;
+  color: #ffffff;
+  border-color: #eab308;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.08);
+}
+
+.form-select option {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* ===============================
+   REGISTRATION STEP PILLS
+================================ */
+
+.nav-pills {
+  gap: 8px;
+}
+
+.nav-pills .nav-link {
+  background: rgba(21, 29, 43, 0.65);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 30px;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+}
+
+.nav-pills .nav-link.active {
+  background: rgba(234, 179, 8, 0.08);
+  color: #eab308;
+  border: 1px solid #eab308;
+  font-weight: 600;
+}
+
+/* ===============================
+   BUTTONS
+================================ */
+
+.btn {
+  border-radius: 11px;
+  padding: 10px 18px;
+  box-shadow: none !important;
+}
+
+.btn-primary,
+.btn-warning {
+  background: #eab308;
+  border-color: #eab308;
+  color: #0b0f19;
+  font-weight: 600;
+}
+
+.btn-primary:hover,
+.btn-warning:hover {
+  background: #ca8a04;
+  border-color: #ca8a04;
+  color: #0b0f19;
+}
+
+.btn-outline-secondary {
+  background: rgba(21, 29, 43, 0.55);
+  border-color: var(--crg-line);
+  color: #e2e8f0;
+}
+
+/* ===============================
+   TABLES
+================================ */
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-hover-bg: rgba(148, 163, 184, 0.04);
+  --bs-table-border-color: var(--crg-line);
+  --bs-table-striped-bg: rgba(148, 163, 184, 0.02);
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 14px 12px;
+  border-bottom-width: 1px;
+}
+
+.table tbody td {
+  padding: 14px 12px;
+}
+
+/* ===============================
+   OTHER COMPONENTS
+================================ */
+
+.progress {
+  height: 6px;
+  background: rgba(148, 163, 184, 0.10);
+  border-radius: 10px;
+}
+
+.progress-bar {
+  background: #eab308;
+}
+
+.list-group-item {
+  background: transparent;
+  border-color: var(--crg-line);
+  color: #e2e8f0;
+}
+
+.modal-content {
+  background: #111827;
+  border: 1px solid var(--crg-line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--crg-line);
+}
+
+.dropdown-menu {
+  background: #151d2b;
+  border-color: var(--crg-line);
+  border-radius: 12px;
+}
+
+.dropdown-item {
+  color: #e2e8f0;
+}
+
+.dropdown-item:hover {
+  background: rgba(234, 179, 8, 0.08);
+  color: #eab308;
+}
+
+/* ===============================
+   SCROLLBAR
+================================ */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0f19;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #293341;
+  border-radius: 10px;
+}
+
+/* ===============================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 768px) {
+  .card-body {
+    padding: 16px;
+  }
+
+  body::before {
+    height: 180px;
+  }
+
+  .nav-pills .nav-link {
+    font-size: 0.78rem;
+    padding: 7px 12px;
+  }
+}

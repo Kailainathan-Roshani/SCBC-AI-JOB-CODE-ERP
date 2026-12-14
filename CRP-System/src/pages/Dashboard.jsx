@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
   onSnapshot,
   serverTimestamp,
-  setDoc,
 } from "firebase/firestore";
-
 import Layout from "../components/Layout.jsx";
 import { db } from "../firebase.js";
-
 import {
   isFirebaseConfigured,
   clearLastRegistrationId,
@@ -31,14 +29,10 @@ function generateHexSuffix() {
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
     const bytes = new Uint8Array(3);
     crypto.getRandomValues(bytes);
-
-    return Array.from(bytes, (b) =>
-      b.toString(16).padStart(2, "0")
-    )
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
       .join("")
       .toUpperCase();
   }
-
   return Math.floor(Math.random() * 0xffffff)
     .toString(16)
     .padStart(6, "0")
@@ -47,162 +41,88 @@ function generateHexSuffix() {
 
 function formatDate(createdAt) {
   if (!createdAt) return "—";
-
   const date =
     typeof createdAt.toDate === "function"
       ? createdAt.toDate()
       : new Date(createdAt);
-
   if (Number.isNaN(date.getTime())) return "—";
-
   return date.toLocaleDateString();
 }
 
 function getCreatedMillis(createdAt) {
   if (!createdAt) return 0;
-
-  if (typeof createdAt.toMillis === "function") {
-    return createdAt.toMillis();
-  }
-
+  if (typeof createdAt.toMillis === "function") return createdAt.toMillis();
   const ms = new Date(createdAt).getTime();
-
   return Number.isNaN(ms) ? 0 : ms;
 }
 
 function renderStatusBadge(status) {
   const normalized = (status || "draft").toLowerCase();
-
   const badge = STATUS_BADGE_MAP[normalized] || {
     className: "badge muted",
     label: status || "Draft",
   };
-
-  return (
-    <span className={badge.className}>
-      {badge.label}
-    </span>
-  );
+  return <span className={badge.className}>{badge.label}</span>;
 }
 
 function getSortedLocalRows() {
-  const rows = Object.entries(loadLocalRegistrations()).map(
-    ([id, item]) => ({
-      ...item,
-      id: item.id || id,
-    })
-  );
-
+  const rows = Object.values(loadLocalRegistrations());
   rows.sort(
-    (a, b) =>
-      getCreatedMillis(b.createdAt) -
-      getCreatedMillis(a.createdAt)
+    (a, b) => getCreatedMillis(b.createdAt) - getCreatedMillis(a.createdAt)
   );
-
   return rows;
-}
-
-function mergeRegistrationRows(cloudRows) {
-  const records = new Map();
-
-  cloudRows.forEach((item) => {
-    records.set(item.id, item);
-  });
-
-  getSortedLocalRows().forEach((item) => {
-    if (!records.has(item.id)) {
-      records.set(item.id, item);
-    }
-  });
-
-  return Array.from(records.values()).sort(
-    (a, b) =>
-      getCreatedMillis(b.createdAt) -
-      getCreatedMillis(a.createdAt)
-  );
 }
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  const firebaseReady = isFirebaseConfigured() && Boolean(db);
-
+  const firebaseReady = isFirebaseConfigured();
   const [registrations, setRegistrations] = useState(() =>
-    getSortedLocalRows()
+    firebaseReady ? [] : getSortedLocalRows()
   );
-
   const [loading, setLoading] = useState(firebaseReady);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
-  const [flash, setFlash] = useState(
-    () => location.state?.flash || ""
-  );
+  const [flash, setFlash] = useState(() => location.state?.flash || "");
 
   useEffect(() => {
     if (location.state?.flash) {
-      navigate(location.pathname, {
-        replace: true,
-        state: {},
-      });
+      navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
-    if (!firebaseReady) {
-      setRegistrations(getSortedLocalRows());
-      setLoading(false);
-      return undefined;
-    }
-
-    let active = true;
+    if (!firebaseReady) return undefined;
 
     const fallbackTimer = setTimeout(() => {
-      if (!active) return;
-
-      setRegistrations((current) => {
-        if (current.length > 0) return current;
-        return getSortedLocalRows();
-      });
-
+      setRegistrations((prev) => (prev.length ? prev : getSortedLocalRows()));
       setLoading(false);
-    }, 10000);
+    }, 3500);
 
     const unsubscribe = onSnapshot(
       collection(db, "registrations"),
       (snapshot) => {
-        if (!active) return;
-
         clearTimeout(fallbackTimer);
-
-        const cloudRows = snapshot.docs.map((document) => ({
-          id: document.id,
-          ...document.data(),
+        const rows = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
         }));
-
-        const mergedRows = mergeRegistrationRows(cloudRows);
-
-        setRegistrations(mergedRows);
+        rows.sort(
+          (a, b) => getCreatedMillis(b.createdAt) - getCreatedMillis(a.createdAt)
+        );
+        setRegistrations(rows);
         setLoading(false);
         setError("");
       },
       (err) => {
-        if (!active) return;
-
         clearTimeout(fallbackTimer);
-
-        console.error("Dashboard Firestore loading error:", err);
         setRegistrations(getSortedLocalRows());
-        setError(
-          err?.message ||
-            "Unable to connect to Firebase. Showing locally saved records."
-        );
+        setError(err?.message || "Using local storage (Firestore unavailable).");
         setLoading(false);
       }
     );
 
     return () => {
-      active = false;
       clearTimeout(fallbackTimer);
       unsubscribe();
     };
@@ -212,128 +132,80 @@ export default function Dashboard() {
     return registrations.reduce(
       (acc, item) => {
         const status = (item.status || "draft").toLowerCase();
-
         acc.total += 1;
-
-        if (status === "pending") {
-          acc.pending += 1;
-        } else if (status === "submitted") {
-          acc.submitted += 1;
-        } else if (status === "draft") {
-          acc.draft += 1;
-        }
-
+        if (status === "pending") acc.pending += 1;
+        else if (status === "submitted") acc.submitted += 1;
+        else if (status === "draft") acc.draft += 1;
         return acc;
       },
-      {
-        total: 0,
-        pending: 0,
-        draft: 0,
-        submitted: 0,
-      }
+      { total: 0, pending: 0, draft: 0, submitted: 0 }
     );
   }, [registrations]);
 
   async function handleDelete(item) {
     const label = item.refNo || item.id;
-
-    if (
-      !window.confirm(
-        `Delete registration ${label}? This cannot be undone.`
-      )
-    ) {
+    if (!window.confirm(`Delete registration ${label}? This cannot be undone.`)) {
       return;
     }
-
     setError("");
-
     try {
-      if (
-        firebaseReady &&
-        !String(item.id).startsWith("local-")
-      ) {
+      if (firebaseReady && !String(item.id).startsWith("local-")) {
         await withTimeout(
           deleteDoc(doc(db, "registrations", item.id)),
-          15000,
-          "Delete timed out. Please try again."
+          3000,
+          "Delete timed out"
         );
       }
-
-      removeLocalRegistration(item.id);
-      clearLastRegistrationId(item.id);
-
-      setRegistrations((previous) =>
-        previous.filter((registration) => registration.id !== item.id)
-      );
-
-      setFlash(`Registration ${label} deleted.`);
     } catch (err) {
-      console.error("Registration deletion failed:", err);
       setError(err?.message || "Failed to delete registration.");
+      return;
     }
+    removeLocalRegistration(item.id);
+    clearLastRegistrationId(item.id);
+    setRegistrations((prev) => prev.filter((r) => r.id !== item.id));
+    setFlash(`Registration ${label} deleted.`);
   }
 
   async function handleNewRegistration() {
     if (creating) return;
-
     setCreating(true);
     setError("");
-
     const refNo = `QCRP-2026-${generateHexSuffix()}`;
 
-    try {
-      if (!firebaseReady) {
-        const localId = `local-${generateHexSuffix()}`;
+    if (!firebaseReady) {
+      const localId = `local-${generateHexSuffix()}`;
+      saveLocalRegistration(localId, {
+        refNo,
+        status: "draft",
+        createdAt: Date.now(),
+        formData: {},
+        documents: {},
+      });
+      navigate(`/register/${localId}`);
+      return;
+    }
 
-        saveLocalRegistration(localId, {
+    try {
+      const docRef = await withTimeout(
+        addDoc(collection(db, "registrations"), {
           refNo,
           status: "draft",
-          createdAt: Date.now(),
-          formData: {},
-          documents: {},
-        });
-
-        navigate(`/register/${localId}`);
-        return;
-      }
-
-      // Create Firestore document ID locally without waiting on network ack
-      const newDocRef = doc(collection(db, "registrations"));
-      const nowMs = Date.now();
-
-      const localPayload = {
-        refNo,
-        status: "draft",
-        createdAt: nowMs,
-        updatedAt: nowMs,
-        formData: {},
-        documents: {},
-      };
-
-      saveLocalRegistration(newDocRef.id, localPayload);
-
-      // Sync to Firestore in background so timeout never blocks navigation
-      setDoc(newDocRef, {
-        refNo,
-        status: "draft",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        formData: {},
-        documents: {},
-      }).catch((err) => {
-        console.error("Firestore background sync error:", err);
-        setError("Cloud save failed: " + (err?.message || "unknown error"));
-      });
-
-      navigate(`/register/${newDocRef.id}`);
-    } catch (err) {
-      console.error("New registration creation failed:", err);
-      setError(
-        err?.message ||
-          "Unable to create registration. Please try again."
+          createdAt: serverTimestamp(),
+        }),
+        3000,
+        "Firestore create timed out"
       );
-    } finally {
-      setCreating(false);
+      navigate(`/register/${docRef.id}`);
+    } catch {
+      const localId = `local-${generateHexSuffix()}`;
+      saveLocalRegistration(localId, {
+        refNo,
+        status: "draft",
+        createdAt: Date.now(),
+        formData: {},
+        documents: {},
+      });
+      navigate(`/register/${localId}`);
     }
   }
 
@@ -343,12 +215,8 @@ export default function Dashboard() {
         <div className="flash-wrap">
           <div className="flash success">
             <span>{flash}</span>
-
-            <button
-              type="button"
-              onClick={() => setFlash("")}
-            >
-              ×
+            <button type="button" onClick={() => setFlash("")}>
+              &times;
             </button>
           </div>
         </div>
@@ -357,61 +225,42 @@ export default function Dashboard() {
       <div className="page-heading">
         <div>
           <h2>Registrations Dashboard</h2>
-
           <p className="muted">
             Monitor company registration filings and start new applications.
           </p>
         </div>
-
         <button
           type="button"
           className="btn btn-gold"
           onClick={handleNewRegistration}
           disabled={creating}
         >
-          {creating
-            ? "Creating..."
-            : "New Registration"}
+          {creating ? "Creating..." : "New Registration"}
         </button>
       </div>
 
-      {error && (
-        <div className="notice">
-          {error}
-        </div>
-      )}
+      {error && <div className="notice">{error}</div>}
 
       <section className="stats-grid">
         <div className="stat-card">
           <div className="stat">{stats.total}</div>
           <small className="muted">Total</small>
         </div>
-
         <div className="stat-card">
           <div className="stat">{stats.pending}</div>
           <small className="muted">Pending</small>
         </div>
-
         <div className="stat-card">
           <div className="stat">{stats.draft}</div>
           <small className="muted">Draft</small>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat">{stats.submitted}</div>
-          <small className="muted">Submitted</small>
         </div>
       </section>
 
       <section className="panel-card">
         <div className="row between">
           <h3>Company Registrations</h3>
-
-          <span className="badge muted">
-            {registrations.length} records
-          </span>
+          <span className="badge muted">{registrations.length} records</span>
         </div>
-
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -424,7 +273,6 @@ export default function Dashboard() {
                 <th>Actions</th>
               </tr>
             </thead>
-
             <tbody>
               {loading ? (
                 <tr>
@@ -435,68 +283,47 @@ export default function Dashboard() {
               ) : registrations.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="muted">
-                    No registrations found. Click “New Registration” to begin.
+                    No registrations found. Click &ldquo;New Registration&rdquo; to begin.
                   </td>
                 </tr>
               ) : (
                 registrations.map((item) => (
                   <tr
                     key={item.id}
-                    onClick={() =>
-                      navigate(`/register/${item.id}`)
-                    }
+                    onClick={() => navigate(`/register/${item.id}`)}
                   >
                     <td>{item.refNo || item.id}</td>
-
-                    <td>
-                      {item.companyName ||
-                        item.formData?.companyName ||
-                        "—"}
-                    </td>
-
-                    <td>
-                      {item.companyType ||
-                        item.formData?.companyType ||
-                        "—"}
-                    </td>
-
-                    <td>
-                      {renderStatusBadge(item.status)}
-                    </td>
-
-                    <td>
-                      {formatDate(item.createdAt)}
-                    </td>
-
+                    <td>{item.companyName || item.formData?.companyName || "—"}</td>
+                    <td>{item.companyType || item.formData?.companyType || "—"}</td>
+                    <td>{renderStatusBadge(item.status)}</td>
+                    <td>{formatDate(item.createdAt)}</td>
                     <td>
                       <div className="row">
                         <button
                           type="button"
                           className="btn btn-sm"
-                          onClick={(event) => {
-                            event.stopPropagation();
+                          onClick={(e) => {
+                            e.stopPropagation();
                             navigate(`/register/${item.id}`);
                           }}
                         >
                           Open
                         </button>
-
                         <button
                           type="button"
                           className="btn btn-sm"
-                          onClick={(event) => {
-                            event.stopPropagation();
+                          onClick={(e) => {
+                            e.stopPropagation();
                             navigate(`/review/${item.id}`);
                           }}
                         >
                           Review
                         </button>
-
                         <button
                           type="button"
                           className="btn btn-sm btn-danger"
-                          onClick={(event) => {
-                            event.stopPropagation();
+                          onClick={(e) => {
+                            e.stopPropagation();
                             handleDelete(item);
                           }}
                         >

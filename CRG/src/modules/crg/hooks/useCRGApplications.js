@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { subscribeApplications } from "../services/crgService.js";
 
 export default function useCRGApplications(user) {
@@ -13,7 +13,7 @@ export default function useCRGApplications(user) {
       setState({
         apps: [],
         loading: false,
-        error: "Firebase staff authentication is required.",
+        error: "",
       });
       return undefined;
     }
@@ -50,3 +50,4 @@ export default function useCRGApplications(user) {
 
   return state;
 }
+

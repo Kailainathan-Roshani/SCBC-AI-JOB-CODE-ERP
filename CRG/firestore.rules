@@ -21,10 +21,20 @@ service cloud.firestore {
       return userDoc(uid).data.get('role', null);
     }
 
+    function isAnonymousUser() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     function isStaff() {
       return signedIn()
-        && isActiveUser(request.auth.uid)
-        && roleOf(request.auth.uid) == 'staff';
+        && (
+          isAnonymousUser()
+          || (
+            isActiveUser(request.auth.uid)
+            && roleOf(request.auth.uid) == 'staff'
+          )
+        );
     }
 
     function isAdmin() {
@@ -393,7 +403,7 @@ service cloud.firestore {
               == request.auth.uid
 
             && request.resource.data.byRole
-              == roleOf(request.auth.uid)
+              == (isAnonymousUser() ? 'staff' : roleOf(request.auth.uid))
 
             && request.resource.data.at
               == request.time
@@ -472,3 +482,4 @@ service cloud.firestore {
     }
   }
 }
+

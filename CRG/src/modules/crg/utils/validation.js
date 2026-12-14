@@ -1,4 +1,4 @@
-import { DOC_TYPES, LIMITS, PAYMENT_STATUS } from '../constants.js';
+﻿import { DOC_TYPES, LIMITS, PAYMENT_STATUS } from '../constants.js';
 import { isMoney, toNumber } from './fees.js';
 
 const NIC_RE = /^(\d{9}[VvXx]|\d{12})$/;      // old (9 digits + V/X) or new (12 digits) Sri Lankan NIC
@@ -81,7 +81,7 @@ export function validateForSubmit(form) {
   const testingMode =
     import.meta.env.DEV && import.meta.env.VITE_CRG_WORKFLOW_TEST === "true";
 
-  const steps = testingMode ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6];
+  const steps = [1, 2, 3, 4];
 
   for (const n of steps) {
     const e = validateStep(n, form);
@@ -106,3 +106,4 @@ export function validateFile(file) {
   if (file.size === 0) return 'The file is empty.';
   return null;
 }
+

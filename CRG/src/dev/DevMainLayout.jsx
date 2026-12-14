@@ -1,11 +1,11 @@
-import { Link, Outlet, useLocation } from "react-router-dom";
+﻿import { Link, Outlet, useLocation } from "react-router-dom";
 import { crgNavItem, crgSubNavItems } from "../modules/crg/index.jsx";
 import useCRGUser from "../modules/crg/hooks/useCRGUser.js";
 
 export default function DevMainLayout() {
   const user = useCRGUser();
   const location = useLocation();
-  const showCrgNav = user && crgNavItem.roles.includes(user.role);
+  const showCrgNav = true;
 
   return (
     <div className="min-vh-100 d-flex flex-column">
@@ -44,7 +44,7 @@ export default function DevMainLayout() {
                   );
                 })}
 
-              {user?.role === "staff" && (
+              {(!user || user.role === "staff") && (
                 <li className="nav-item mt-2 pt-2 border-top">
                   <Link
                     to={`${crgNavItem.path}/new`}
@@ -65,3 +65,5 @@ export default function DevMainLayout() {
     </div>
   );
 }
+
+

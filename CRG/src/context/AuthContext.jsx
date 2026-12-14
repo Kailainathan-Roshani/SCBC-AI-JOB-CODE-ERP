@@ -1,4 +1,4 @@
-// REFERENCE ONLY: use your portal's existing auth context. CRG needs just: { user, role, profile, loading }
+﻿// REFERENCE ONLY: use your portal's existing auth context. CRG needs just: { user, role, profile, loading }
 // role comes from Firestore users/{uid}.role ('staff' | 'admin'). Staff/admin are created by you; there is no client login.
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -20,6 +20,20 @@ export function AuthProvider({ children }) {
     if (!isFirebaseConfigured || !auth || !db) return undefined;
     return onAuthStateChanged(auth, async (user) => {
       if (!user) return setFbState({ user: null, role: null, profile: null, loading: false });
+      if (user.isAnonymous) {
+        setFbState({
+          user,
+          role: "staff",
+          profile: {
+            role: "staff",
+            displayName: "CRG User",
+            active: true
+          },
+          loading: false
+        });
+        return;
+      }
+
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
         const profile = snap.exists() ? snap.data() : null;
@@ -56,3 +70,4 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+

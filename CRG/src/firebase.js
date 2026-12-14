@@ -1,8 +1,8 @@
-// REFERENCE ONLY: your portal already has a Firebase init file. Keep yours; it just needs to export { auth, db, storage }.
+﻿// REFERENCE ONLY: your portal already has a Firebase init file. Keep yours; it just needs to export { auth, db, storage }.
 // All configuration comes from environment variables. Nothing secret is committed.
 // Vite uses import.meta.env.VITE_*  |  Create React App: replace with process.env.REACT_APP_* (same names after the prefix).
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
@@ -71,3 +71,17 @@ if (window.location.hostname === "localhost") {
     return "Firebase authentication successful";
   };
 }
+
+if (auth) {
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      try {
+        await signInAnonymously(auth);
+        console.log("CRG automatic authentication successful");
+      } catch (error) {
+        console.error("CRG authentication failed:", error);
+      }
+    }
+  });
+}
+

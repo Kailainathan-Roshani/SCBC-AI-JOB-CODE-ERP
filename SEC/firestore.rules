@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /companies/{id} { allow read, write: if true; }
+    match /appointedCompanies/{id} { allow read, write: if true; }
+    match /resolutions/{id} { allow read, write: if true; }
+    match /meetings/{id} { allow read, write: if true; }
+    match /meetingAgendas/{id} { allow read, write: if true; }
+    match /meetingMinutes/{id} { allow read, write: if true; }
+    match /resolutionApprovals/{id} { allow read, write: if true; }
+    match /directors/{id} { allow read, write: if true; }
+    match /participants/{id} { allow read, write: if true; }
+    match /coordinationTasks/{id} { allow read, write: if true; }
+    match /actionItems/{id} { allow read, write: if true; }
+    match /documents/{id} { allow read, write: if true; }
+    match /notifications/{id} { allow read, write: if true; }
+    match /systemSettings/{id} { allow read, write: if true; }
+    match /activityLogs/{id} { allow read, write: if true; }
+  }
+}

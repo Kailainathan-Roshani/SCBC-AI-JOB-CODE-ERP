@@ -1,0 +1,21 @@
+:root {
+  --bg: #0B0F19;
+  --panel: #111827;
+  --panel2: #151D2B;
+  --gold: #EAB308;
+  --emerald: #10B981;
+  --cyan: #22D3EE;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --line: rgba(148, 163, 184, 0.18);
+  --grid: rgba(148, 163, 184, 0.07);
+  --radius-lg: 20px;
+  --bad: #F87171;
+  --radius: 18px;
+
+  --sidebar-width: 248px;
+  --topbar-height: 58px;
+  --shadow-glass: 0 14px 44px rgba(0, 0, 0, 0.34), 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow-topbar: 0 6px 24px rgba(0, 0, 0, 0.25);
+  --transition: 0.2s ease;
+}

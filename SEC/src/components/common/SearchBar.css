@@ -1,0 +1,39 @@
+.search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 210px;
+}
+
+.search-bar__icon {
+  position: absolute;
+  left: 0.85rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-bar__input {
+  padding-left: 2.35rem !important;
+  padding-right: 2.1rem !important;
+}
+
+.search-bar__clear {
+  position: absolute;
+  right: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.search-bar__clear:hover {
+  background: rgba(234, 179, 8, 0.2);
+  color: var(--gold);
+}

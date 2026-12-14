@@ -1,0 +1,51 @@
+/* Flash / Toast Notifications (.flash-wrap & .flash) */
+.flash-wrap {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 50;
+  display: grid;
+  gap: .5rem;
+  width: min(380px, 92vw);
+}
+
+.flash {
+  padding: .85rem 1.1rem;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .8rem;
+  animation: slide .35s ease;
+}
+
+.flash.success {
+  border-color: var(--emerald);
+}
+
+.flash.error {
+  border-color: var(--bad);
+}
+
+.flash.info {
+  border-color: var(--cyan);
+}
+
+.flash-close {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 0;
+  display: inline-flex;
+}
+
+.flash-close:hover {
+  color: var(--text);
+}

@@ -1,0 +1,99 @@
+/* Corporate Buttons — Primary Gold, Emerald, Outline, Danger & Small Variants */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  padding: .72rem 1.35rem;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: .2s;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold), #CA8A04);
+  color: #0B0F19;
+  border: 0;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .35), 0 0 22px rgba(234, 179, 8, .28);
+}
+
+.btn-gold:hover:not(:disabled) {
+  color: #0B0F19;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .4), 0 0 30px rgba(234, 179, 8, .5);
+}
+
+.btn-green {
+  background: linear-gradient(135deg, var(--emerald), #059669);
+  color: #04130d;
+  border: 0;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+}
+
+.btn-green:hover:not(:disabled) {
+  color: #04130d;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .38), 0 0 24px rgba(16, 185, 129, .4);
+}
+
+.btn-cyan {
+  background: rgba(34, 211, 238, .12);
+  border-color: rgba(34, 211, 238, .45);
+  color: var(--cyan);
+}
+
+.btn-cyan:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: #ECFEFF;
+  background: rgba(34, 211, 238, .2);
+}
+
+.btn-danger {
+  border-color: rgba(248, 113, 113, .5);
+  color: var(--bad);
+  background: rgba(248, 113, 113, .08);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--bad);
+  color: #FEE2E2;
+  background: rgba(248, 113, 113, .16);
+}
+
+.btn-sm {
+  padding: .4rem .9rem;
+  font-size: .8rem;
+  border-radius: 10px;
+}
+
+.btn-block {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: .95rem 1.2rem;
+  font-size: 1rem;
+}
+
+.inline {
+  display: inline;
+}

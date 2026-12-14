@@ -1,0 +1,48 @@
+:root {
+  --bg: #0B0F19;
+  --panel: #111827;
+  --panel2: #151D2B;
+  --gold: #EAB308;
+  --emerald: #10B981;
+  --cyan: #22D3EE;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --line: rgba(148, 163, 184, .18);
+  --grid: rgba(148, 163, 184, .07);
+  --radius-lg: 20px;
+  --bad: #F87171;
+  --radius: 18px;
+
+  /* Compatibility tokens mapped directly to the user palette */
+  --bg-deep-navy: var(--bg);
+  --bg-obsidian-glass: rgba(21, 29, 43, 0.78);
+  --bg-obsidian-card: rgba(17, 24, 39, 0.72);
+  --bg-input: rgba(11, 15, 25, 0.7);
+  --accent-gold: var(--gold);
+  --accent-gold-light: #FDE047;
+  --accent-gold-soft: rgba(234, 179, 8, 0.12);
+  --accent-emerald: var(--emerald);
+  --accent-emerald-light: #34D399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+  --accent-cyan: var(--cyan);
+  --accent-cyan-soft: rgba(34, 211, 238, 0.1);
+  --accent-rose: var(--bad);
+  --accent-rose-soft: rgba(248, 113, 113, 0.12);
+  --border-subtle: var(--line);
+  --border-card: var(--line);
+  --border-gold: rgba(234, 179, 8, 0.45);
+  --border-emerald: rgba(16, 185, 129, 0.48);
+  --border-cyan: rgba(34, 211, 238, 0.45);
+  --border-error: rgba(248, 113, 113, 0.55);
+  --text-primary: var(--text);
+  --text-secondary: #CBD5E1;
+  --text-muted: var(--muted);
+  --text-dim: #64748B;
+  --font-sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow-card: 0 14px 44px rgba(0, 0, 0, .34), 0 2px 8px rgba(0, 0, 0, .22);
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-pill: 99px;
+}

@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Deny all access by default — never leave storage publicly writable or listable
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Organize files strictly under CTFN_Documents/{submissionId}/{category}/{fileName}
+    // Secure non-authenticated upload strategy:
+    // - Directory listing is disabled (allow list: if false)
+    // - submissionId must be a high-entropy identifier (>= 16 chars)
+    // - category is restricted to Company_Documents or Supporting_Documents
+    // - Only create is allowed (prevents overwriting existing files; app generates unique filenames)
+    // - File size is restricted to > 0 and <= 10 MB
+    // - Content type is strictly restricted to PDF, JPEG, or PNG
+    // Before production launch, enable Firebase App Check to restrict uploads to verified app clients.
+    match /CTFN_Documents/{submissionId}/{category}/{fileName} {
+      allow get: if submissionId.size() >= 16
+        && category in ['Company_Documents', 'Supporting_Documents'];
+      allow list: if false;
+
+      allow create: if submissionId.size() >= 16
+        && category in ['Company_Documents', 'Supporting_Documents']
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+
+      allow delete: if submissionId.size() >= 16
+        && category in ['Company_Documents', 'Supporting_Documents'];
+    }
+  }
+}

@@ -35,6 +35,7 @@ const EMPTY_BUNDLE = {
 };
 
 export function Form15Provider({ children }) {
+  const [activeView, setActiveView] = useState('form');
   const [activeStep, setActiveStep] = useState(0);
   const [applicationsList, setApplicationsList] = useState([]);
   const [applicationId, setApplicationId] = useState(null);
@@ -77,6 +78,7 @@ export function Form15Provider({ children }) {
         if (typeof targetStep === 'number') {
           setActiveStep(targetStep);
         }
+        setActiveView('form');
       } catch (err) {
         const msg = err?.message || 'Failed to load Form 15 application.';
         setError(msg);
@@ -124,6 +126,7 @@ export function Form15Provider({ children }) {
     setApplicationId(null);
     setBundle(EMPTY_BUNDLE);
     setActiveStep(0);
+    setActiveView('form');
     setError(null);
     setSavedFilingsOpen(false);
     addFlash('Started a new Form 15 Annual Return draft.', 'info');
@@ -730,10 +733,19 @@ export function Form15Provider({ children }) {
   const goToStep = useCallback((index) => {
     const clamped = Math.max(0, Math.min(FORM15_MODULES.length - 1, index));
     setActiveStep(clamped);
+    setActiveView('form');
+    setMobileMenuOpen(false);
+  }, []);
+
+  const openDashboard = useCallback(() => {
+    setActiveView('dashboard');
     setMobileMenuOpen(false);
   }, []);
 
   const value = {
+    activeView,
+    setActiveView,
+    openDashboard,
     activeStep,
     goToStep,
     nextStep: () => goToStep(activeStep + 1),

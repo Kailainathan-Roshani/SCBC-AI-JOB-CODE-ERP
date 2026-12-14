@@ -1,10 +1,12 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, LayoutDashboard } from 'lucide-react';
 import { useForm15 } from '../../context/Form15Context';
 import { FORM15_MODULES } from '../../constants/formModules';
 
 export default function Sidebar() {
   const {
+    activeView,
+    openDashboard,
     activeStep,
     goToStep,
     moduleCompletionMap,
@@ -36,9 +38,23 @@ export default function Sidebar() {
         </div>
       </div>
 
+      <div className="label">Overview</div>
+      <button
+        type="button"
+        className={`sidebar-step ${activeView === 'dashboard' ? 'active' : ''}`}
+        onClick={openDashboard}
+      >
+        <span className="sidebar-step-left">
+          <span className="sidebar-step-num">
+            <LayoutDashboard size={12} />
+          </span>
+          <span className="sidebar-step-title">Dashboard</span>
+        </span>
+      </button>
+
       <div className="label">Statutory Sections</div>
       {FORM15_MODULES.slice(0, 9).map((mod, idx) => {
-        const isActive = activeStep === idx;
+        const isActive = activeView === 'form' && activeStep === idx;
         const isDone = Boolean(moduleCompletionMap[mod.id]);
         return (
           <button
@@ -60,7 +76,7 @@ export default function Sidebar() {
       <div className="label">Filing &amp; Settlement</div>
       {FORM15_MODULES.slice(9).map((mod, offset) => {
         const idx = offset + 9;
-        const isActive = activeStep === idx;
+        const isActive = activeView === 'form' && activeStep === idx;
         const isDone = Boolean(moduleCompletionMap[mod.id]);
         return (
           <button

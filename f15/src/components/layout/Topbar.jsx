@@ -1,10 +1,12 @@
 import React from 'react';
-import { FileText, FolderOpen, PlusCircle, Save, Menu } from 'lucide-react';
+import { FileText, FolderOpen, LayoutDashboard, PlusCircle, Save, Menu } from 'lucide-react';
 import { useForm15 } from '../../context/Form15Context';
 import { FORM15_MODULES } from '../../constants/formModules';
 
 export default function Topbar() {
   const {
+    activeView,
+    openDashboard,
     activeStep,
     goToStep,
     bundle,
@@ -54,28 +56,36 @@ export default function Topbar() {
         <nav className={`nav ${mobileMenuOpen ? 'open' : ''}`} style={{ marginLeft: '.6rem' }}>
           <button
             type="button"
-            className={`nav-btn ${activeStep === 0 ? 'active' : ''}`}
+            className={`nav-btn ${activeView === 'dashboard' ? 'active' : ''}`}
+            onClick={openDashboard}
+          >
+            <LayoutDashboard size={15} />
+            Dashboard
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeView === 'form' && activeStep === 0 ? 'active' : ''}`}
             onClick={() => goToStep(0)}
           >
             Company Details
           </button>
           <button
             type="button"
-            className={`nav-btn ${activeStep === 9 ? 'active' : ''}`}
+            className={`nav-btn ${activeView === 'form' && activeStep === 9 ? 'active' : ''}`}
             onClick={() => goToStep(9)}
           >
             Review &amp; Submit
           </button>
           <button
             type="button"
-            className={`nav-btn ${activeStep === 10 ? 'active' : ''}`}
+            className={`nav-btn ${activeView === 'form' && activeStep === 10 ? 'active' : ''}`}
             onClick={() => goToStep(10)}
           >
             Payment
           </button>
           <button
             type="button"
-            className={`nav-btn ${activeStep === 11 ? 'active' : ''}`}
+            className={`nav-btn ${activeView === 'form' && activeStep === 11 ? 'active' : ''}`}
             onClick={() => goToStep(11)}
           >
             Confirmation

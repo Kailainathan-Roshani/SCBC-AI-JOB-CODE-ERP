@@ -6,6 +6,7 @@ import Sidebar from './components/layout/Sidebar';
 import ModuleHeader from './components/layout/ModuleHeader';
 import FlashMessages from './components/common/FlashMessages';
 import SavedFilingsModal from './components/common/SavedFilingsModal';
+import DashboardPage from './pages/DashboardPage';
 
 import CompanyDetailsModule from './modules/CompanyDetailsModule';
 import ShareCapitalModule from './modules/ShareCapitalModule';
@@ -36,7 +37,7 @@ const MODULE_COMPONENTS = [
 ];
 
 function Form15Workspace() {
-  const { activeStep, loading, error } = useForm15();
+  const { activeView, activeStep, loading, error } = useForm15();
   const ActiveModule = MODULE_COMPONENTS[activeStep] || CompanyDetailsModule;
 
   return (
@@ -65,7 +66,7 @@ function Form15Workspace() {
             </div>
           )}
 
-          <ModuleHeader />
+          {activeView === 'form' && <ModuleHeader />}
 
           {loading ? (
             <div className="glass" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
@@ -74,6 +75,8 @@ function Form15Workspace() {
                 <span>Loading Form 15 Annual Return from Firestore...</span>
               </div>
             </div>
+          ) : activeView === 'dashboard' ? (
+            <DashboardPage />
           ) : (
             <ActiveModule />
           )}

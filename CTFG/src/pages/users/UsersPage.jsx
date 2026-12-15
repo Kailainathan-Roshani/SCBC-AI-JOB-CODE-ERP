@@ -23,11 +23,9 @@ const ALL_PERMISSIONS = [
   'Documents: Upload & Delete',
   'Applications: Verify & Approve',
   'Guarantees: Issue & Lifecycle',
-  'Payments: Record & Receipts',
   'Employees: Manage',
   'Users & Roles: Administer',
   'Reports: Export PDF/CSV',
-  'Settings: Configure',
 ];
 
 const ROLE_DEFAULT_PERMISSIONS = {
@@ -35,7 +33,7 @@ const ROLE_DEFAULT_PERMISSIONS = {
   Manager: ALL_PERMISSIONS.filter((p) => p !== 'Users & Roles: Administer'),
   Staff: ['Customers: Manage', 'Applications: Create & Edit', 'Guarantors: Manage', 'Documents: Upload & Delete'],
   'Verification Officer': ['Customers: Manage', 'Documents: Upload & Delete', 'Applications: Verify & Approve', 'Reports: Export PDF/CSV'],
-  'Finance Officer': ['Payments: Record & Receipts', 'Guarantees: Issue & Lifecycle', 'Reports: Export PDF/CSV'],
+  'Finance Officer': ['Guarantees: Issue & Lifecycle', 'Reports: Export PDF/CSV'],
 };
 
 const emptyForm = () => ({
@@ -114,8 +112,8 @@ export default function UsersPage() {
     const validation = validateFields(form, {
       fullName: { required: true, minLength: 2 },
       email: { required: true, email: true },
-      role: { required: true },
-      status: { required: true },
+      role: { required: true, dropdown: true, options: ROLES },
+      status: { required: true, dropdown: true, options: USER_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -134,6 +132,7 @@ export default function UsersPage() {
       }
       setFormOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Failed to save user.', 'error', 'Error');
     } finally {
       setSaving(false);
@@ -297,6 +296,7 @@ export default function UsersPage() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
+        feature="User"
         title={editingRow ? `Edit User — ${editingRow.fullName}` : 'Add System User & Role'}
         subtitle="Configure operator role, active status, and module permissions."
         size="lg"
@@ -373,7 +373,8 @@ export default function UsersPage() {
       <Modal
         open={Boolean(viewingRow)}
         onClose={() => setViewingRow(null)}
-        title={viewingRow?.fullName || 'User Details'}
+        feature="User"
+        title="User Details"
         subtitle={viewingRow?.email || ''}
       >
         {viewingRow && (

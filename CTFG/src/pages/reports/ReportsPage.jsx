@@ -6,7 +6,6 @@ import {
   Users,
   Award,
   FilePlus2,
-  CreditCard,
   Briefcase,
   Clock,
   AlertTriangle,
@@ -24,7 +23,6 @@ const REPORT_TYPES = [
   { key: 'customers', label: 'Customer Reports', icon: Users },
   { key: 'guarantees', label: 'Guarantee Reports', icon: Award },
   { key: 'applications', label: 'Application Reports', icon: FilePlus2 },
-  { key: 'payments', label: 'Payment Reports', icon: CreditCard },
   { key: 'employees', label: 'Employee Reports', icon: Briefcase },
   { key: 'pendingApplications', label: 'Pending Application Reports', icon: Clock },
   { key: 'expiredGuarantees', label: 'Expired Guarantee Reports', icon: AlertTriangle },
@@ -35,7 +33,6 @@ export default function ReportsPage() {
   const { data: customers } = useCollection(COLLECTIONS.CUSTOMERS);
   const { data: guarantees } = useCollection(COLLECTIONS.GUARANTEES);
   const { data: applications } = useCollection(COLLECTIONS.APPLICATIONS);
-  const { data: payments } = useCollection(COLLECTIONS.PAYMENTS);
   const { data: employees } = useCollection(COLLECTIONS.EMPLOYEES);
 
   const [reportType, setReportType] = useState('customers');
@@ -150,35 +147,6 @@ export default function ReportsPage() {
       };
     }
 
-    if (reportType === 'payments') {
-      const rows = payments.filter((p) => inDateRange(p.paymentDate || p.createdAt));
-      const collected = rows.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const outstanding = rows.reduce((s, p) => s + (Number(p.outstandingAmount) || 0), 0);
-      return {
-        title: 'Financial Payment Report',
-        headers: ['Reference No', 'Customer', 'Guarantee No', 'Amount Paid', 'Outstanding', 'Method', 'Date', 'Status'],
-        rows: rows.map((p) => [
-          p.referenceNo || '—',
-          p.customerName || '—',
-          p.guaranteeNo || '—',
-          formatCurrency(p.amount, currency),
-          formatCurrency(p.outstandingAmount || 0, currency),
-          p.method || '—',
-          formatDate(p.paymentDate),
-          p.status || '—',
-        ]),
-        metrics: [
-          { label: 'Payments Matched', value: rows.length, icon: CreditCard },
-          { label: 'Total Collected', value: formatCurrency(collected, currency), icon: CreditCard, color: 'var(--emerald)' },
-          { label: 'Total Outstanding', value: formatCurrency(outstanding, currency), icon: AlertTriangle, color: '#FBBF24' },
-        ],
-        breakdown: ['Completed', 'Pending', 'Partial', 'Failed'].map((st) => ({
-          label: st,
-          count: rows.filter((p) => p.status === st).length,
-        })),
-      };
-    }
-
     if (reportType === 'employees') {
       const rows = employees.filter((e) => inDateRange(e.joinDate || e.createdAt));
       return {
@@ -230,7 +198,7 @@ export default function ReportsPage() {
       ],
       breakdown: [{ label: 'Expired', count: expired.length }],
     };
-  }, [reportType, customers, guarantees, applications, payments, employees, inDateRange, systemSettings.currency]);
+  }, [reportType, customers, guarantees, applications, employees, inDateRange, systemSettings.currency]);
 
   const maxCount = Math.max(1, ...reportData.breakdown.map((b) => b.count));
 

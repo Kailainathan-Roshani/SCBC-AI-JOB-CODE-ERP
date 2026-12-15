@@ -1,11 +1,33 @@
-import { useRef, useState } from 'react';
+import { cloneElement, isValidElement, useEffect, useRef, useState } from 'react';
 import { UploadCloud, FileText } from 'lucide-react';
 import { formatFileSize } from '../../utils/formatters';
 
 export function FormField({ label, required = false, error, hint, full = false, children }) {
+  const [dismissed, setDismissed] = useState(false);
+  const fieldRef = useRef(null);
+  useEffect(() => setDismissed(false), [error]);
+  useEffect(() => {
+    const form = fieldRef.current?.closest('form');
+    if (!form) return undefined;
+    const resetErrorVisibility = () => setDismissed(false);
+    form.addEventListener('submit', resetErrorVisibility);
+    return () => form.removeEventListener('submit', resetErrorVisibility);
+  }, []);
+  const visibleError = error && !dismissed ? error : '';
+  const fieldControl = isValidElement(children)
+    ? cloneElement(children, {
+        'aria-invalid': Boolean(visibleError),
+        onChange: (...args) => {
+          setDismissed(true);
+          children.props.onChange?.(...args);
+        },
+      })
+    : children;
+
   return (
     <div
-      className={`field ${error ? 'has-error' : ''}`}
+      ref={fieldRef}
+      className={`field ${visibleError ? 'has-error' : ''}`}
       style={full ? { gridColumn: '1 / -1' } : undefined}
     >
       {label && (
@@ -13,9 +35,9 @@ export function FormField({ label, required = false, error, hint, full = false, 
           {label} {required && <span style={{ color: 'var(--gold)' }}>*</span>}
         </label>
       )}
-      {children}
-      {error && <p className="err">{error}</p>}
-      {!error && hint && <small>{hint}</small>}
+      {fieldControl}
+      {visibleError && <p className="err" role="alert">{visibleError}</p>}
+      {!visibleError && hint && <small>{hint}</small>}
     </div>
   );
 }
@@ -41,7 +63,7 @@ export function InputField({
       <input
         name={name}
         type={type}
-        className="input"
+        className={`input ${error ? 'is-invalid' : ''}`}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -69,7 +91,7 @@ export function SelectField({
   return (
     <FormField label={label} required={required} error={error} hint={hint} full={full}>
       <select
-        className="input"
+        className={`input ${error ? 'is-invalid' : ''}`}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
@@ -105,7 +127,7 @@ export function TextareaField({
     <FormField label={label} required={required} error={error} hint={hint} full={full}>
       <textarea
         rows={rows}
-        className="input"
+        className={`input ${error ? 'is-invalid' : ''}`}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -119,8 +141,8 @@ export function FileUploadField({
   label = 'Select Document',
   required,
   error,
-  hint = 'Allowed: PDF, PNG, JPG, WEBP, DOC/DOCX, XLSX, CSV (Max 10 MB)',
-  accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.csv',
+  hint = 'Allowed: PDF, JPG, PNG (Max 10 MB)',
+  accept = '.pdf,.jpg,.jpeg,.png',
   file,
   onFileSelect,
   progress = 0,

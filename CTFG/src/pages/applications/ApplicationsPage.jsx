@@ -30,12 +30,6 @@ const APPLICATION_STATUSES = [
   'Issued',
 ];
 
-const WIZARD_STEPS = [
-  { id: 1, label: '1. Applicant Details' },
-  { id: 2, label: '2. Guarantee Terms' },
-  { id: 3, label: '3. Timeline & Review' },
-];
-
 const getTodayIso = () => new Date().toISOString().split('T')[0];
 
 export default function ApplicationsPage() {
@@ -52,7 +46,6 @@ export default function ApplicationsPage() {
   const { data: customers } = useCollection(COLLECTIONS.CUSTOMERS);
 
   const [formModalOpen, setFormModalOpen] = useState(false);
-  const [wizardStep, setWizardStep] = useState(1);
   const [editingApp, setEditingApp] = useState(null);
   const [viewingApp, setViewingApp] = useState(null);
   const [printingApp, setPrintingApp] = useState(null);
@@ -123,7 +116,6 @@ export default function ApplicationsPage() {
   const openCreateModal = () => {
     setEditingApp(null);
     setForm(makeEmptyForm());
-    setWizardStep(1);
     setErrors({});
     setFormModalOpen(true);
   };
@@ -144,48 +136,20 @@ export default function ApplicationsPage() {
       status: row.status || 'Pending Verification',
       purpose: row.purpose || '',
     });
-    setWizardStep(1);
     setErrors({});
     setFormModalOpen(true);
-  };
-
-  const handleNextStep = () => {
-    if (wizardStep === 1) {
-      const step1Errs = validateFields(form, {
-        applicationNo: { required: true },
-        customerId: { required: true, message: 'Select an existing customer applicant.' },
-      });
-      if (Object.keys(step1Errs).length) {
-        setErrors(step1Errs);
-        return;
-      }
-    }
-    if (wizardStep === 2) {
-      const step2Errs = validateFields(form, {
-        guaranteeType: { required: true },
-        guaranteeAmount: { required: true, positiveNumber: true },
-        guaranteePeriodMonths: { required: true, positiveNumber: true },
-      });
-      if (Object.keys(step2Errs).length) {
-        setErrors(step2Errs);
-        return;
-      }
-    }
-    setErrors({});
-    setWizardStep((s) => Math.min(3, s + 1));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
     const validation = validateFields(form, {
-      applicationNo: { required: true },
       customerId: { required: true, message: 'Select an existing customer applicant.' },
-      guaranteeType: { required: true },
+      guaranteeType: { required: true, dropdown: true, options: guaranteeTypes },
       guaranteeAmount: { required: true, positiveNumber: true },
       guaranteePeriodMonths: { required: true, positiveNumber: true },
       applicationDate: { required: true },
       expiryDate: { required: true },
-      status: { required: true },
+      status: { required: true, dropdown: true, options: APPLICATION_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -204,6 +168,7 @@ export default function ApplicationsPage() {
       }
       setFormModalOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Failed to save application.', 'error', 'Save Failed');
     } finally {
       setSaving(false);
@@ -333,39 +298,17 @@ export default function ApplicationsPage() {
         onEmptyAction={openCreateModal}
       />
 
-      {/* Application Creation / Edit Wizard Modal */}
+      {/* Application Creation / Edit Form */}
       <Modal
         open={formModalOpen}
         onClose={() => setFormModalOpen(false)}
-        title={editingApp ? `Edit Application ${editingApp.applicationNo}` : 'Application Creation Wizard'}
-        subtitle="Complete all wizard steps to record the guarantee application in Cloud Firestore."
+        feature="Application"
+        title={editingApp ? 'Edit Application' : 'Create Application'}
+        subtitle="Complete the application details to record it in Cloud Firestore."
         size="lg"
       >
-        <div className="steps">
-          {WIZARD_STEPS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={
-                wizardStep === s.id ? 'active' : wizardStep > s.id ? 'done' : ''
-              }
-              onClick={() => setWizardStep(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-
         <form onSubmit={handleSave}>
-          {wizardStep === 1 && (
-            <div className="grid g2">
-              <InputField
-                label="Application Reference Number"
-                required
-                value={form.applicationNo}
-                onChange={(val) => setForm((p) => ({ ...p, applicationNo: val }))}
-                error={errors.applicationNo}
-              />
+          <div className="grid g2">
               <SelectField
                 label="Applicant Customer"
                 required
@@ -373,7 +316,7 @@ export default function ApplicationsPage() {
                 onChange={handleCustomerChange}
                 options={customers.map((c) => ({
                   value: c.id,
-                  label: `${c.fullName} (${c.customerCode})`,
+                  label: c.fullName,
                 }))}
                 placeholder={customers.length ? 'Select customer...' : 'No customers found — add one first'}
                 error={errors.customerId}
@@ -382,18 +325,18 @@ export default function ApplicationsPage() {
                 label="Applicant NIC / Registration No"
                 value={form.applicantNicOrReg}
                 onChange={(val) => setForm((p) => ({ ...p, applicantNicOrReg: val }))}
+                error={errors.applicantNicOrReg}
               />
               <InputField
                 label="Beneficiary Name"
                 value={form.beneficiaryName}
                 onChange={(val) => setForm((p) => ({ ...p, beneficiaryName: val }))}
+                error={errors.beneficiaryName}
                 placeholder="Contracting authority or beneficiary entity"
               />
-            </div>
-          )}
+          </div>
 
-          {wizardStep === 2 && (
-            <div className="grid g2">
+          <div className="grid g2">
               <SelectField
                 label="Guarantee Type"
                 required
@@ -430,11 +373,9 @@ export default function ApplicationsPage() {
                 options={APPLICATION_STATUSES}
                 error={errors.status}
               />
-            </div>
-          )}
+          </div>
 
-          {wizardStep === 3 && (
-            <div className="grid g2">
+          <div className="grid g2">
               <InputField
                 label="Application Date"
                 required
@@ -457,8 +398,7 @@ export default function ApplicationsPage() {
                 onChange={(val) => setForm((p) => ({ ...p, purpose: val }))}
                 placeholder="Describe tender reference, project scope, or special guarantee terms..."
               />
-            </div>
-          )}
+          </div>
 
           <div className="ctfg-form-actions">
             <button
@@ -469,24 +409,9 @@ export default function ApplicationsPage() {
             >
               Cancel
             </button>
-            {wizardStep > 1 && (
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setWizardStep((s) => s - 1)}
-              >
-                Previous Step
-              </button>
-            )}
-            {wizardStep < 3 ? (
-              <button type="button" className="btn btn-gold" onClick={handleNextStep}>
-                Next Step
-              </button>
-            ) : (
-              <button type="submit" className="btn btn-gold" disabled={saving}>
-                {saving ? 'Saving...' : editingApp ? 'Update Application' : 'Submit Application'}
-              </button>
-            )}
+            <button type="submit" className="btn btn-gold" disabled={saving}>
+              {saving ? 'Saving...' : editingApp ? 'Update Application' : 'Submit Application'}
+            </button>
           </div>
         </form>
       </Modal>
@@ -495,7 +420,8 @@ export default function ApplicationsPage() {
       <Modal
         open={Boolean(viewingApp)}
         onClose={() => setViewingApp(null)}
-        title={`Application ${viewingApp?.applicationNo || ''}`}
+        feature="Application"
+        title="Application Details"
         subtitle={`Applicant: ${viewingApp?.customerName || ''}`}
         size="lg"
       >
@@ -582,8 +508,9 @@ export default function ApplicationsPage() {
       <Modal
         open={Boolean(printingApp)}
         onClose={() => setPrintingApp(null)}
+        feature="Application"
         title="Printable Guarantee Application"
-        subtitle={`Application No: ${printingApp?.applicationNo || ''}`}
+        subtitle="Review and print the application summary."
         size="lg"
       >
         {printingApp && (
@@ -600,7 +527,6 @@ export default function ApplicationsPage() {
                   <small>Official Guarantee Application Summary</small>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div className="mono" style={{ fontWeight: 700 }}>{printingApp.applicationNo}</div>
                   <small>Date: {formatDate(printingApp.applicationDate)}</small>
                 </div>
               </div>

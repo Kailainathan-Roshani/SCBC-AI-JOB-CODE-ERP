@@ -14,9 +14,10 @@ import {
   uploadAndCreateDocument,
   removeDocumentAndFile,
 } from '../../services/documentService';
-import { validateUploadFile } from '../../services/firebase/storageHelpers';
+import { validateReadableUploadFile } from '../../services/firebase/storageHelpers';
 import { confirmDelete } from '../../utils/confirmDialog';
 import { formatDateTime, formatFileSize } from '../../utils/formatters';
+import { validateFields } from '../../utils/validators';
 import PageHeader from '../../components/common/PageHeader';
 import SummaryStrip from '../../components/common/SummaryStrip';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -40,11 +41,12 @@ const DOCUMENT_CATEGORIES = [
 ];
 
 const STORAGE_FOLDER_OPTIONS = [
-  { value: STORAGE_PATHS.CUSTOMER_DOCUMENTS, label: 'customer-documents/' },
-  { value: STORAGE_PATHS.APPLICATION_DOCUMENTS, label: 'application-documents/' },
-  { value: STORAGE_PATHS.GUARANTEE_DOCUMENTS, label: 'guarantee-documents/' },
-  { value: STORAGE_PATHS.EMPLOYEE_DOCUMENTS, label: 'employee-documents/' },
+  { value: STORAGE_PATHS.CUSTOMER_DOCUMENTS, label: STORAGE_PATHS.CUSTOMER_DOCUMENTS },
+  { value: STORAGE_PATHS.APPLICATION_DOCUMENTS, label: STORAGE_PATHS.APPLICATION_DOCUMENTS },
+  { value: STORAGE_PATHS.GUARANTEE_DOCUMENTS, label: STORAGE_PATHS.GUARANTEE_DOCUMENTS },
+  { value: STORAGE_PATHS.EMPLOYEE_DOCUMENTS, label: STORAGE_PATHS.EMPLOYEE_DOCUMENTS },
 ];
+const STORAGE_FOLDER_VALUES = STORAGE_FOLDER_OPTIONS.map(({ value }) => value);
 
 export default function DocumentsPage() {
   const { addToast, activeOperator } = useApp();
@@ -115,7 +117,15 @@ export default function DocumentsPage() {
 
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
-    const fileError = validateUploadFile(file);
+    const formErrors = validateFields(form, {
+      category: { required: true, dropdown: true, options: DOCUMENT_CATEGORIES },
+      storageFolder: { required: true, dropdown: true, options: STORAGE_FOLDER_VALUES },
+    });
+    const fileError = await validateReadableUploadFile(file);
+    if (Object.keys(formErrors).length) {
+      setErrors({ ...formErrors, ...(fileError ? { file: fileError } : {}) });
+      return;
+    }
     if (fileError) {
       setErrors({ file: fileError });
       return;
@@ -281,6 +291,7 @@ export default function DocumentsPage() {
       <Modal
         open={uploadModalOpen}
         onClose={() => !uploading && setUploadModalOpen(false)}
+        feature="Document"
         title="Upload Document to Firebase Storage"
         subtitle="Files are validated for type and 10 MB size ceiling before encrypted upload."
         size="lg"
@@ -299,6 +310,7 @@ export default function DocumentsPage() {
               value={form.category}
               onChange={handleCategoryChange}
               options={DOCUMENT_CATEGORIES}
+              error={errors.category}
             />
             <SelectField
               label="Storage Path Folder"
@@ -306,6 +318,7 @@ export default function DocumentsPage() {
               value={form.storageFolder}
               onChange={(val) => setForm((p) => ({ ...p, storageFolder: val }))}
               options={STORAGE_FOLDER_OPTIONS}
+              error={errors.storageFolder}
             />
             <SelectField
               label="Link Customer (Optional)"
@@ -320,7 +333,7 @@ export default function DocumentsPage() {
               }}
               options={customers.map((c) => ({
                 value: c.id,
-                label: `${c.fullName} (${c.customerCode})`,
+                label: c.fullName,
               }))}
               placeholder="Select customer..."
             />
@@ -337,7 +350,7 @@ export default function DocumentsPage() {
               }}
               options={applications.map((a) => ({
                 value: a.id,
-                label: `${a.applicationNo} — ${a.customerName}`,
+                label: a.customerName || a.guaranteeType,
               }))}
               placeholder="Select application..."
             />
@@ -380,6 +393,7 @@ export default function DocumentsPage() {
       <Modal
         open={Boolean(previewDoc)}
         onClose={() => setPreviewDoc(null)}
+        feature="Document"
         title={previewDoc?.title || previewDoc?.fileName || 'Document Preview'}
         subtitle={
           previewDoc

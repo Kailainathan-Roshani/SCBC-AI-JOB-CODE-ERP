@@ -140,13 +140,12 @@ export default function GuaranteesPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     const validation = validateFields(form, {
-      guaranteeNo: { required: true },
       customerId: { required: true, message: 'Select a customer.' },
-      guaranteeType: { required: true },
+      guaranteeType: { required: true, dropdown: true, options: guaranteeTypes },
       amount: { required: true, positiveNumber: true },
-      issueDate: { required: true },
-      expiryDate: { required: true },
-      status: { required: true },
+      issueDate: { required: true, date: true },
+      expiryDate: { required: true, date: true, afterField: 'issueDate' },
+      status: { required: true, dropdown: true, options: GUARANTEE_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -165,6 +164,7 @@ export default function GuaranteesPage() {
       }
       setFormOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Save failed.', 'error', 'Error');
     } finally {
       setSaving(false);
@@ -173,6 +173,7 @@ export default function GuaranteesPage() {
 
   const openLifecycleAction = (guarantee, actionType) => {
     setLifecycleModal({ guarantee, actionType });
+    setErrors({});
     setLifecycleForm({
       newExpiryDate: guarantee.expiryDate || getTodayIso(),
       newAmount: guarantee.amount ?? '',
@@ -183,6 +184,25 @@ export default function GuaranteesPage() {
   const handleLifecycleSubmit = async (e) => {
     e.preventDefault();
     if (!lifecycleModal) return;
+    const lifecycleRules = {
+      reason: { required: true, minLength: 5 },
+      newAmount: { positiveNumber: true },
+    };
+    if (lifecycleModal.actionType !== 'Cancelled') {
+      lifecycleRules.newExpiryDate = {
+        required: true,
+        date: true,
+        afterField: 'expiryDate',
+      };
+    }
+    const lifecycleErrors = validateFields(
+      { ...lifecycleForm, expiryDate: lifecycleModal.guarantee.expiryDate },
+      lifecycleRules
+    );
+    if (Object.keys(lifecycleErrors).length) {
+      setErrors(lifecycleErrors);
+      return;
+    }
     setSaving(true);
     try {
       await performGuaranteeLifecycleAction({
@@ -200,6 +220,7 @@ export default function GuaranteesPage() {
       );
       setLifecycleModal(null);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Lifecycle action failed.', 'error', 'Error');
     } finally {
       setSaving(false);
@@ -360,26 +381,20 @@ export default function GuaranteesPage() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editingRow ? `Edit Guarantee ${editingRow.guaranteeNo}` : 'Issue New Guarantee'}
+        feature="Guarantee"
+        title={editingRow ? 'Edit Guarantee' : 'Issue New Guarantee'}
         subtitle="Link to an application or customer and set guarantee amount and validity dates."
         size="lg"
       >
         <form onSubmit={handleSave}>
           <div className="grid g2">
-            <InputField
-              label="Guarantee Number"
-              required
-              value={form.guaranteeNo}
-              onChange={(val) => setForm((p) => ({ ...p, guaranteeNo: val }))}
-              error={errors.guaranteeNo}
-            />
             <SelectField
               label="Link Approved Application (Optional)"
               value={form.applicationId}
               onChange={handleApplicationSelect}
               options={applications.map((a) => ({
                 value: a.id,
-                label: `${a.applicationNo} — ${a.customerName} (${a.status})`,
+                label: `${a.customerName} — ${a.guaranteeType}`,
               }))}
               placeholder="Select application to auto-fill..."
             />
@@ -397,7 +412,7 @@ export default function GuaranteesPage() {
               }}
               options={customers.map((c) => ({
                 value: c.id,
-                label: `${c.fullName} (${c.customerCode})`,
+                label: c.fullName,
               }))}
               error={errors.customerId}
             />
@@ -448,6 +463,7 @@ export default function GuaranteesPage() {
               full
               value={form.beneficiaryName}
               onChange={(val) => setForm((p) => ({ ...p, beneficiaryName: val }))}
+              error={errors.beneficiaryName}
             />
             <TextareaField
               label="Facility Terms / Remarks"
@@ -470,7 +486,8 @@ export default function GuaranteesPage() {
       <Modal
         open={Boolean(lifecycleModal)}
         onClose={() => setLifecycleModal(null)}
-        title={`Guarantee ${lifecycleModal?.actionType || ''} — ${lifecycleModal?.guarantee?.guaranteeNo || ''}`}
+        feature="Guarantee"
+        title={`Guarantee ${lifecycleModal?.actionType || ''}`}
         subtitle={`Customer: ${lifecycleModal?.guarantee?.customerName || ''}`}
         size="sm"
       >
@@ -484,6 +501,7 @@ export default function GuaranteesPage() {
                   type="date"
                   value={lifecycleForm.newExpiryDate}
                   onChange={(val) => setLifecycleForm((p) => ({ ...p, newExpiryDate: val }))}
+                  error={errors.newExpiryDate}
                 />
                 <InputField
                   label={`Updated Guarantee Amount (${systemSettings.currency})`}
@@ -492,6 +510,7 @@ export default function GuaranteesPage() {
                   step="0.01"
                   value={lifecycleForm.newAmount}
                   onChange={(val) => setLifecycleForm((p) => ({ ...p, newAmount: val }))}
+                  error={errors.newAmount}
                 />
               </>
             )}
@@ -500,6 +519,7 @@ export default function GuaranteesPage() {
               required
               value={lifecycleForm.reason}
               onChange={(val) => setLifecycleForm((p) => ({ ...p, reason: val }))}
+              error={errors.reason}
             />
 
             <div className="ctfg-form-actions">
@@ -521,7 +541,8 @@ export default function GuaranteesPage() {
       <Modal
         open={Boolean(viewingRow)}
         onClose={() => setViewingRow(null)}
-        title={`Guarantee ${viewingRow?.guaranteeNo || ''}`}
+        feature="Guarantee"
+        title="Guarantee Details"
         subtitle={viewingRow?.customerName || ''}
         size="lg"
       >
@@ -553,10 +574,6 @@ export default function GuaranteesPage() {
               <div className="ctfg-detail-box">
                 <div className="ctfg-detail-label">Beneficiary</div>
                 <div className="ctfg-detail-val">{viewingRow.beneficiaryName || '—'}</div>
-              </div>
-              <div className="ctfg-detail-box">
-                <div className="ctfg-detail-label">Source Application</div>
-                <div className="ctfg-detail-val mono">{viewingRow.applicationNo || 'Direct Issue'}</div>
               </div>
             </div>
 

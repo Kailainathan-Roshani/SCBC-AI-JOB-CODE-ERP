@@ -122,7 +122,7 @@ export default function NotificationsPage() {
     e.preventDefault();
     const validation = validateFields(form, {
       title: { required: true },
-      type: { required: true },
+      type: { required: true, dropdown: true, options: NOTIFICATION_TYPES },
       message: { required: true },
     });
     if (Object.keys(validation).length > 0) {
@@ -265,6 +265,7 @@ export default function NotificationsPage() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
+        feature="Notification"
         title="Dispatch Operational Notification"
         subtitle="Create a notification alert stored in Cloud Firestore."
         size="sm"

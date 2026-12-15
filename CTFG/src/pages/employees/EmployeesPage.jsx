@@ -93,12 +93,13 @@ export default function EmployeesPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     const validation = validateFields(form, {
-      employeeCode: { required: true },
       fullName: { required: true, minLength: 2 },
       department: { required: true },
       email: { required: true, email: true },
       phone: { required: true, phone: true },
-      status: { required: true },
+      joinDate: { date: true },
+      address: { address: true },
+      status: { required: true, dropdown: true, options: EMPLOYEE_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -117,6 +118,7 @@ export default function EmployeesPage() {
       }
       setFormOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Failed to save employee.', 'error', 'Error');
     } finally {
       setSaving(false);
@@ -212,19 +214,13 @@ export default function EmployeesPage() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
+        feature="Employee"
         title={editingRow ? `Edit Employee — ${editingRow.fullName}` : 'Add New Employee'}
         subtitle="All personnel records are stored in Cloud Firestore."
         size="lg"
       >
         <form onSubmit={handleSave}>
           <div className="grid g2">
-            <InputField
-              label="Employee ID"
-              required
-              value={form.employeeCode}
-              onChange={(val) => setForm((p) => ({ ...p, employeeCode: val }))}
-              error={errors.employeeCode}
-            />
             <SelectField
               label="Department"
               required
@@ -256,6 +252,7 @@ export default function EmployeesPage() {
             <InputField
               label="Phone Number"
               required
+              type="tel"
               value={form.phone}
               onChange={(val) => setForm((p) => ({ ...p, phone: val }))}
               error={errors.phone}
@@ -265,6 +262,7 @@ export default function EmployeesPage() {
               type="date"
               value={form.joinDate}
               onChange={(val) => setForm((p) => ({ ...p, joinDate: val }))}
+              error={errors.joinDate}
             />
             <SelectField
               label="Employee Status"
@@ -279,6 +277,7 @@ export default function EmployeesPage() {
               full
               value={form.address}
               onChange={(val) => setForm((p) => ({ ...p, address: val }))}
+              error={errors.address}
             />
             <TextareaField
               label="Assigned Responsibilities"
@@ -301,8 +300,9 @@ export default function EmployeesPage() {
       <Modal
         open={Boolean(viewingRow)}
         onClose={() => setViewingRow(null)}
+        feature="Employee"
         title={viewingRow?.fullName || 'Employee Profile'}
-        subtitle={`ID: ${viewingRow?.employeeCode || ''} • ${viewingRow?.department || ''}`}
+        subtitle={viewingRow?.department || ''}
       >
         {viewingRow && (
           <div className="ctfg-detail-grid">

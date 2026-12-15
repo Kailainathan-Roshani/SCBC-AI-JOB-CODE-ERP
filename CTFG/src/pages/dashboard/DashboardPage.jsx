@@ -7,8 +7,6 @@ import {
   CheckCircle2,
   Award,
   AlertOctagon,
-  CreditCard,
-  AlertCircle,
   UserPlus,
   ShieldCheck,
   Upload,
@@ -34,7 +32,6 @@ import {
   formatCurrency,
   toDateValue,
 } from '../../utils/formatters';
-import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
 import HistoryList from '../../components/common/HistoryList';
@@ -93,7 +90,7 @@ const isGuaranteeExpired = (g, todayIso) =>
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { activeOperator, companySettings, systemSettings, firestoreError } = useApp();
+  const { companySettings, systemSettings, firestoreError } = useApp();
 
   const { data: customers, loading: lCust, error: eCust } = useCollection(COLLECTIONS.CUSTOMERS);
   const { data: applications, loading: lApps, error: eApps } = useCollection(COLLECTIONS.APPLICATIONS);
@@ -101,16 +98,13 @@ export default function DashboardPage() {
   const { data: documents, loading: lDocs } = useCollection(COLLECTIONS.DOCUMENTS);
   const { data: verifications } = useCollection(COLLECTIONS.VERIFICATIONS);
   const { data: guarantees, loading: lGuar, error: eGuar } = useCollection(COLLECTIONS.GUARANTEES);
-  const { data: payments, loading: lPay, error: ePay } = useCollection(COLLECTIONS.PAYMENTS);
-  const { data: employees } = useCollection(COLLECTIONS.EMPLOYEES);
-  const { data: users } = useCollection(COLLECTIONS.USERS);
   const { data: notifications } = useCollection(COLLECTIONS.NOTIFICATIONS);
   const { data: activityLogs } = useCollection(COLLECTIONS.ACTIVITY_LOGS);
 
   const [viewingApp, setViewingApp] = useState(null);
 
-  const isLoading = lCust || lApps || lDocs || lGuar || lPay;
-  const collectionError = eCust || eApps || eGuar || ePay || firestoreError;
+  const isLoading = lCust || lApps || lDocs || lGuar;
+  const collectionError = eCust || eApps || eGuar || firestoreError;
   const currency = systemSettings.currency || 'USD';
 
   const metrics = useMemo(() => {
@@ -125,21 +119,7 @@ export default function DashboardPage() {
     );
     const expiredGuarantees = guarantees.filter((g) => isGuaranteeExpired(g, todayIso));
 
-    const outstandingPayments = payments.filter(
-      (p) =>
-        p.status === 'Pending' ||
-        p.status === 'Partial' ||
-        Number(p.outstandingAmount || 0) > 0
-    );
-
     const totalGuaranteeAmount = guarantees.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
-    const totalPaymentsReceived = payments
-      .filter((p) => p.status === 'Completed' || p.status === 'Partial')
-      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-    const totalOutstandingAmount = payments.reduce(
-      (sum, p) => sum + (Number(p.outstandingAmount) || 0),
-      0
-    );
 
     return {
       totalCustomers: customers.length,
@@ -149,16 +129,11 @@ export default function DashboardPage() {
       rejectedApplications: rejectedApps.length,
       activeGuarantees: activeGuarantees.length,
       expiredGuarantees: expiredGuarantees.length,
-      totalPaymentsCount: payments.length,
-      outstandingPaymentsCount: outstandingPayments.length,
       totalGuaranteeAmount,
-      totalPaymentsReceived,
-      totalOutstandingAmount,
       customerTrend: computeThirtyDayTrend(customers, (c) => c.createdAt),
       applicationTrend: computeThirtyDayTrend(applications, (a) => a.applicationDate || a.createdAt),
-      paymentTrend: computeThirtyDayTrend(payments, (p) => p.paymentDate || p.createdAt),
     };
-  }, [customers, applications, guarantees, payments]);
+  }, [customers, applications, guarantees]);
 
   const monthlyAnalytics = useMemo(() => {
     const buckets = getLastSixMonthBuckets();
@@ -177,28 +152,9 @@ export default function DashboardPage() {
       };
     });
 
-    const paymentData = buckets.map((b) => {
-      const monthPays = payments.filter((p) => {
-        const d = toDateValue(p.paymentDate || p.createdAt);
-        if (!d) return false;
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        return key === b.key;
-      });
-      const amount = monthPays
-        .filter((p) => p.status === 'Completed' || p.status === 'Partial')
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      return {
-        ...b,
-        count: monthPays.length,
-        amount,
-      };
-    });
-
     const maxApps = Math.max(1, ...appData.map((m) => m.total));
-    const maxPayAmt = Math.max(1, ...paymentData.map((m) => m.amount));
-
-    return { appData, paymentData, maxApps, maxPayAmt };
-  }, [applications, payments]);
+    return { appData, maxApps };
+  }, [applications]);
 
   const statusDistribution = useMemo(() => {
     const statuses = [
@@ -282,20 +238,6 @@ export default function DashboardPage() {
       });
     });
 
-    payments.forEach((p) => {
-      const d = toDateValue(p.createdAt || p.paymentDate);
-      items.push({
-        id: `pay-${p.id}`,
-        type: 'Payment Transaction',
-        title: `${p.referenceNo || 'Payment'} — ${p.customerName || ''}`,
-        subtitle: `${formatCurrency(p.amount, currency)} via ${p.method || 'Transfer'}`,
-        status: p.status || 'Completed',
-        timestamp: d ? d.getTime() : 0,
-        dateVal: p.createdAt || p.paymentDate,
-        icon: CreditCard,
-      });
-    });
-
     documents.forEach((doc) => {
       const d = toDateValue(doc.createdAt);
       items.push({
@@ -327,7 +269,7 @@ export default function DashboardPage() {
     }
 
     return items.sort((a, b) => b.timestamp - a.timestamp).slice(0, 10);
-  }, [customers, applications, verifications, payments, documents, activityLogs, currency]);
+  }, [customers, applications, verifications, documents, activityLogs, currency]);
 
   const recentApplications = useMemo(
     () => applications.slice(0, 8),
@@ -389,24 +331,6 @@ export default function DashboardPage() {
       sub: 'Requires renewal or closure',
       route: '/guarantees',
     },
-    {
-      label: 'Total Payments',
-      value: metrics.totalPaymentsCount,
-      icon: CreditCard,
-      color: 'var(--emerald)',
-      trend: metrics.paymentTrend,
-      sub: formatCurrency(metrics.totalPaymentsReceived, currency),
-      route: '/payments',
-    },
-    {
-      label: 'Outstanding Payments',
-      value: metrics.outstandingPaymentsCount,
-      icon: AlertCircle,
-      color: '#FBBF24',
-      trend: null,
-      sub: formatCurrency(metrics.totalOutstandingAmount, currency),
-      route: '/payments',
-    },
   ];
 
   const quickActions = [
@@ -429,12 +353,6 @@ export default function DashboardPage() {
       route: '/guarantors',
     },
     {
-      label: 'Record Payment',
-      desc: 'Log fee & issue receipt',
-      icon: CreditCard,
-      route: '/payments',
-    },
-    {
       label: 'Upload Document',
       desc: 'Store KYC & agreements',
       icon: Upload,
@@ -453,12 +371,6 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-page reveal">
-      <PageHeader
-        breadcrumbs={['Executive Overview', 'Dashboard']}
-        title="Executive Operations Dashboard"
-        subtitle={`Real-time corporate telemetry across ${customers.length} customers, ${guarantees.length} guarantees, ${employees.length} employees, and ${users.length} active system operators.`}
-      />
-
       {/* A. Dashboard Header */}
       <section className="dashboard-header" style={{ padding: '1.4rem 1.6rem' }}>
         <div className="dashboard-header-meta">
@@ -481,12 +393,8 @@ export default function DashboardPage() {
             )}
           </div>
           <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.35rem' }}>
-            Welcome back, {activeOperator?.fullName || 'Operations Console'}
+            Welcome to the Guarantee Limited Management System
           </h2>
-          <p style={{ margin: 0, fontSize: '0.9rem' }}>
-            Live guarantee underwriting, active financial exposure, treasury collections, and compliance
-            verification synchronized directly from Cloud Firestore.
-          </p>
         </div>
 
         <div className="dashboard-header-actions">
@@ -775,70 +683,7 @@ export default function DashboardPage() {
               <span className="badge gold">{guarantees.length} Facilities</span>
             </div>
 
-            <div className="dashboard-fin-metric">
-              <div>
-                <small>Total Payments Received</small>
-                <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--emerald)' }}>
-                  {formatCurrency(metrics.totalPaymentsReceived, currency)}
-                </div>
-              </div>
-              <span className="badge ok">{payments.length} Records</span>
-            </div>
-
-            <div className="dashboard-fin-metric">
-              <div>
-                <small>Outstanding Payment Amount</small>
-                <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FBBF24' }}>
-                  {formatCurrency(metrics.totalOutstandingAmount, currency)}
-                </div>
-              </div>
-              <span className="badge warn">{metrics.outstandingPaymentsCount} Open</span>
-            </div>
           </div>
-        </div>
-
-        <div className="glass">
-          <div className="row between" style={{ marginBottom: '0.65rem' }}>
-            <div>
-              <h3 style={{ margin: 0 }}>Monthly Payment Overview</h3>
-              <small>Collected payment volume across the last 6 months ({currency})</small>
-            </div>
-            <button type="button" className="btn btn-sm" onClick={() => navigate('/payments')}>
-              Manage Payments
-            </button>
-          </div>
-
-          {payments.length === 0 ? (
-            <EmptyState
-              icon={CreditCard}
-              title="No Payment History Yet"
-              description="Record guarantee fee payments to populate the monthly treasury overview."
-            />
-          ) : (
-            <div className="dashboard-chart-bars">
-              {monthlyAnalytics.paymentData.map((m) => {
-                const barHeight =
-                  m.amount > 0
-                    ? Math.max(10, Math.round((m.amount / monthlyAnalytics.maxPayAmt) * 140))
-                    : 4;
-                return (
-                  <div
-                    key={m.key}
-                    className="dashboard-bar-col"
-                    title={`${m.label}: ${formatCurrency(m.amount, currency)} (${m.count} payments)`}
-                  >
-                    <small className="mono" style={{ fontSize: '0.7rem', color: 'var(--gold)' }}>
-                      {m.count}
-                    </small>
-                    <div className="dashboard-bar-stack">
-                      <div className="dashboard-bar-fill gold" style={{ height: `${barHeight}px` }} />
-                    </div>
-                    <small style={{ fontSize: '0.74rem' }}>{m.label}</small>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </section>
 
@@ -917,7 +762,7 @@ export default function DashboardPage() {
           <div className="row between" style={{ marginBottom: '0.85rem' }}>
             <div>
               <h3 style={{ margin: 0 }}>Recent Activities</h3>
-              <small>Live events across customers, applications, payments & documents</small>
+              <small>Live events across customers, applications, verifications & documents</small>
             </div>
             <span className="badge cyan">{recentActivities.length} Events</span>
           </div>
@@ -926,7 +771,7 @@ export default function DashboardPage() {
             <EmptyState
               icon={Activity}
               title="No Recent Activities"
-              description="Customer registrations, applications, approvals, payments, and document uploads will appear here automatically."
+              description="Customer registrations, applications, approvals, and document uploads will appear here automatically."
             />
           ) : (
             <div className="dashboard-activity-list">
@@ -964,7 +809,8 @@ export default function DashboardPage() {
       <Modal
         open={Boolean(viewingApp)}
         onClose={() => setViewingApp(null)}
-        title={`Application ${viewingApp?.applicationNo || ''}`}
+        feature="Application"
+        title="Application Details"
         subtitle={`Applicant: ${viewingApp?.customerName || ''}`}
         size="lg"
       >

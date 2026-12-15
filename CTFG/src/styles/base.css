@@ -280,27 +280,7 @@ tr:hover td{background:rgba(148,163,184,.04)}
 .badge.bad{color:var(--bad);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
 .badge.gold{color:var(--gold);border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.08)}
 
-/* Wizard, Progress, Stages & Timeline */
-.steps{display:flex;gap:.65rem;flex-wrap:wrap;margin-bottom:1.1rem}
-.steps a,.steps button{
-  font-size:.78rem;
-  padding:.35rem .8rem;
-  border-radius:99px;
-  border:1px solid var(--line);
-  color:var(--muted);
-  background:transparent;
-  cursor:pointer;
-}
-.steps a.active,.steps button.active{
-  border-color:var(--gold);
-  color:var(--gold);
-  background:rgba(234,179,8,.1);
-  font-weight:600;
-}
-.steps a.done,.steps button.done{
-  border-color:rgba(16,185,129,.5);
-  color:var(--emerald);
-}
+/* Progress, Stages & Timeline */
 .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
 .progress>div{height:100%;background:linear-gradient(90deg,var(--gold),var(--emerald));transition:width .25s ease}
 .stages{display:flex;gap:.55rem;flex-wrap:wrap;margin:1rem 0}

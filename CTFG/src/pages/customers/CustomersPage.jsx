@@ -97,12 +97,13 @@ export default function CustomersPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     const validation = validateFields(form, {
-      customerCode: { required: true },
-      fullName: { required: true, minLength: 2 },
-      nicOrRegNo: { required: true },
+      customerType: { required: true, dropdown: true, options: CUSTOMER_TYPES },
+      fullName: { required: true, minLength: 2, companyName: form.customerType === 'Corporate' },
+      nicOrRegNo: { required: true, nicOrRegistration: true },
       phone: { required: true, phone: true },
       email: { email: true },
-      status: { required: true },
+      postalCode: { postalCode: true },
+      status: { required: true, dropdown: true, options: CUSTOMER_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -121,6 +122,7 @@ export default function CustomersPage() {
       }
       setFormModalOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Failed to save customer record.', 'error', 'Operation Failed');
     } finally {
       setSaving(false);
@@ -241,26 +243,20 @@ export default function CustomersPage() {
       <Modal
         open={formModalOpen}
         onClose={() => setFormModalOpen(false)}
+        feature="Customer"
         title={editingCustomer ? 'Edit Customer Information' : 'Register New Customer'}
         subtitle="All fields marked with * are validated and synchronized to Cloud Firestore."
         size="lg"
       >
         <form onSubmit={handleSave}>
           <div className="grid g2">
-            <InputField
-              label="Customer ID"
-              required
-              value={form.customerCode}
-              onChange={(val) => setForm((p) => ({ ...p, customerCode: val }))}
-              error={errors.customerCode}
-              hint="Auto-generated unique corporate customer identifier"
-            />
             <SelectField
               label="Customer Type"
               required
               value={form.customerType}
               onChange={(val) => setForm((p) => ({ ...p, customerType: val }))}
               options={CUSTOMER_TYPES}
+              error={errors.customerType}
             />
             <InputField
               label="Full Name / Registered Company Name"
@@ -284,13 +280,16 @@ export default function CustomersPage() {
               value={form.phone}
               onChange={(val) => setForm((p) => ({ ...p, phone: val }))}
               error={errors.phone}
-              placeholder="+1 555 234 5678"
+              type="tel"
+              placeholder="07XXXXXXXX"
             />
             <InputField
               label="Alternate Phone"
               value={form.alternatePhone}
               onChange={(val) => setForm((p) => ({ ...p, alternatePhone: val }))}
-              placeholder="Optional secondary number"
+              type="tel"
+              error={errors.alternatePhone}
+              placeholder="Optional 07XXXXXXXX"
             />
             <InputField
               label="Corporate / Contact Email"
@@ -313,6 +312,7 @@ export default function CustomersPage() {
               full
               value={form.streetAddress}
               onChange={(val) => setForm((p) => ({ ...p, streetAddress: val }))}
+              error={errors.streetAddress}
               placeholder="Building, Suite, Street Name"
             />
             <InputField
@@ -329,6 +329,7 @@ export default function CustomersPage() {
               label="Postal / ZIP Code"
               value={form.postalCode}
               onChange={(val) => setForm((p) => ({ ...p, postalCode: val }))}
+              error={errors.postalCode}
             />
             <TextareaField
               label="Compliance & Profile Notes"
@@ -357,8 +358,9 @@ export default function CustomersPage() {
       <Modal
         open={Boolean(viewingCustomer)}
         onClose={() => setViewingCustomer(null)}
+        feature="Customer"
         title={viewingCustomer?.fullName || 'Customer Profile'}
-        subtitle={`Customer ID: ${viewingCustomer?.customerCode || ''}`}
+        subtitle="Customer profile and linked records."
         size="lg"
       >
         {viewingCustomer && (
@@ -415,7 +417,7 @@ export default function CustomersPage() {
                   ) : (
                     linkedApplications.map((a) => (
                       <div key={a.id} style={{ fontSize: '0.8rem', marginBottom: 4 }}>
-                        <span className="mono">{a.applicationNo}</span> — {a.guaranteeType} ({a.status})
+                        {a.guaranteeType} ({a.status})
                       </div>
                     ))
                   )}
@@ -427,7 +429,6 @@ export default function CustomersPage() {
                   ) : (
                     linkedGuarantees.map((g) => (
                       <div key={g.id} style={{ fontSize: '0.8rem', marginBottom: 4 }}>
-                        <span className="mono">{g.guaranteeNo}</span> —{' '}
                         {formatCurrency(g.amount, systemSettings.currency)} ({g.status})
                       </div>
                     ))

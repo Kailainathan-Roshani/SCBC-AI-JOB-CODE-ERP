@@ -269,7 +269,8 @@ export default function VerificationsPage() {
       <Modal
         open={Boolean(reviewApp)}
         onClose={() => !submitting && setReviewApp(null)}
-        title={`Verify Application ${reviewApp?.applicationNo || ''}`}
+        feature="Application Verification"
+        title="Review Application"
         subtitle={`Applicant: ${reviewApp?.customerName || ''}`}
         size="lg"
       >
@@ -431,7 +432,8 @@ export default function VerificationsPage() {
       <Modal
         open={Boolean(viewingVer)}
         onClose={() => setViewingVer(null)}
-        title={`Verification Decision — ${viewingVer?.applicationNo || ''}`}
+        feature="Verification"
+        title="Verification Decision"
         subtitle={`Officer: ${viewingVer?.verifiedBy || ''}`}
       >
         {viewingVer && (

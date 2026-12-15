@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { SIDEBAR_GROUPS } from './navigationConfig';
 import { useApp } from '../../context/AppContext';
 
@@ -40,12 +39,6 @@ export default function LeftSidebar({
 }) {
   const navigate = useNavigate();
   const { companySettings, unreadCount } = useApp();
-  const [collapsedGroups, setCollapsedGroups] = useState({});
-
-  const toggleGroup = (groupId) => {
-    setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
-  };
-
   return (
     <>
       <div
@@ -70,7 +63,7 @@ export default function LeftSidebar({
           {companySettings.logoUrl ? (
             <img
               src={companySettings.logoUrl}
-              alt={companySettings.companyName}
+              alt="CTFG Guarantee Limited"
               className="ctfg-sidebar-logo"
             />
           ) : (
@@ -79,7 +72,7 @@ export default function LeftSidebar({
 
           {!collapsed && (
             <div className="ctfg-sidebar-brand-text">
-              <strong>{(companySettings.companyName || 'CTFG GUARANTEE LIMITED').toUpperCase()}</strong>
+              <strong>CTFG Guarantee Limited</strong>
               <small>Management System</small>
             </div>
           )}
@@ -98,52 +91,30 @@ export default function LeftSidebar({
         </div>
 
         <nav className="ctfg-sidebar-nav">
-          {SIDEBAR_GROUPS.map((group) => {
-            const isGroupCollapsed = Boolean(collapsedGroups[group.id]);
-            const showGroupItems = collapsed || !isGroupCollapsed;
-
-            return (
-              <div key={group.id} className="ctfg-sidebar-group">
-                {collapsed ? (
-                  <div className="ctfg-sidebar-divider" />
-                ) : (
-                  <button
-                    type="button"
-                    className="ctfg-sidebar-group-btn"
-                    onClick={() => toggleGroup(group.id)}
-                    aria-expanded={!isGroupCollapsed}
-                  >
-                    <span>{group.title}</span>
-                    {isGroupCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                  </button>
-                )}
-
-                {showGroupItems &&
-                  group.items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.path}
-                        to={item.path}
-                        title={collapsed ? item.label : undefined}
-                        className={({ isActive }) =>
-                          `ctfg-sidebar-link ${isActive ? 'active' : ''}`
-                        }
-                        onClick={onCloseMobile}
-                      >
-                        <Icon size={18} style={{ flexShrink: 0 }} />
-                        {!collapsed && (
-                          <span className="ctfg-sidebar-link-label">{item.label}</span>
-                        )}
-                        {!collapsed && item.showBadge && unreadCount > 0 && (
-                          <span className="pill">{unreadCount}</span>
-                        )}
-                      </NavLink>
-                    );
-                  })}
-              </div>
-            );
-          })}
+          <div className="ctfg-sidebar-group">
+            {SIDEBAR_GROUPS.flatMap((group) => group.items).map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  title={collapsed ? item.label : undefined}
+                  className={({ isActive }) =>
+                    `ctfg-sidebar-link ${isActive ? 'active' : ''}`
+                  }
+                  onClick={onCloseMobile}
+                >
+                  <Icon size={18} style={{ flexShrink: 0 }} />
+                  {!collapsed && (
+                    <span className="ctfg-sidebar-link-label">{item.label}</span>
+                  )}
+                  {!collapsed && item.showBadge && unreadCount > 0 && (
+                    <span className="pill">{unreadCount}</span>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
         </nav>
 
         <div className="ctfg-sidebar-footer">

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-export default function Modal({ open, onClose, title, subtitle, size = 'md', children }) {
+export default function Modal({ open, onClose, title, subtitle, feature, size = 'md', children }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
@@ -15,7 +16,7 @@ export default function Modal({ open, onClose, title, subtitle, size = 'md', chi
 
   const sizeClass = size === 'lg' ? 'lg' : size === 'sm' ? 'sm' : '';
 
-  return (
+  return createPortal(
     <div
       className="ctfg-modal-backdrop"
       role="dialog"
@@ -27,7 +28,10 @@ export default function Modal({ open, onClose, title, subtitle, size = 'md', chi
       <div className={`ctfg-modal ${sizeClass}`}>
         <div className="ctfg-modal-head">
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.12rem' }}>{title}</h2>
+            <h2 className="ctfg-modal-feature">{(feature || title || 'Details').toUpperCase()}</h2>
+            {title && title.toUpperCase() !== (feature || title).toUpperCase() && (
+              <small className="ctfg-modal-context">{title}</small>
+            )}
             {subtitle && <small>{subtitle}</small>}
           </div>
           <button
@@ -41,7 +45,8 @@ export default function Modal({ open, onClose, title, subtitle, size = 'md', chi
         </div>
         <div className="ctfg-modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

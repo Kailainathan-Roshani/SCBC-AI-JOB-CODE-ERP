@@ -104,12 +104,12 @@ export default function GuarantorsPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     const validation = validateFields(form, {
-      guarantorCode: { required: true },
       fullName: { required: true, minLength: 2 },
-      nicNumber: { required: true },
+      nicNumber: { required: true, nic: true },
       phone: { required: true, phone: true },
       email: { email: true },
-      verificationStatus: { required: true },
+      address: { address: true },
+      verificationStatus: { required: true, dropdown: true, options: VERIFICATION_STATUSES },
     });
 
     if (Object.keys(validation).length > 0) {
@@ -132,6 +132,7 @@ export default function GuarantorsPage() {
       }
       setFormOpen(false);
     } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
       addToast(err.message || 'Failed to save guarantor.', 'error', 'Error');
     } finally {
       setSaving(false);
@@ -233,19 +234,13 @@ export default function GuarantorsPage() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
+        feature="Guarantor"
         title={editingRow ? `Edit Guarantor — ${editingRow.fullName}` : 'Add New Guarantor'}
         subtitle="Capture personal identification, customer relationships, and verification status."
         size="lg"
       >
         <form onSubmit={handleSave}>
           <div className="grid g2">
-            <InputField
-              label="Guarantor ID"
-              required
-              value={form.guarantorCode}
-              onChange={(val) => setForm((p) => ({ ...p, guarantorCode: val }))}
-              error={errors.guarantorCode}
-            />
             <SelectField
               label="Verification Status"
               required
@@ -271,6 +266,7 @@ export default function GuarantorsPage() {
             <InputField
               label="Phone Number"
               required
+              type="tel"
               value={form.phone}
               onChange={(val) => setForm((p) => ({ ...p, phone: val }))}
               error={errors.phone}
@@ -288,7 +284,7 @@ export default function GuarantorsPage() {
               onChange={handleCustomerLink}
               options={customers.map((c) => ({
                 value: c.id,
-                label: `${c.fullName} (${c.customerCode})`,
+                label: c.fullName,
               }))}
               placeholder="Select associated customer..."
             />
@@ -310,6 +306,7 @@ export default function GuarantorsPage() {
               full
               value={form.address}
               onChange={(val) => setForm((p) => ({ ...p, address: val }))}
+              error={errors.address}
             />
             <TextareaField
               label="Verification & Background Notes"
@@ -332,8 +329,9 @@ export default function GuarantorsPage() {
       <Modal
         open={Boolean(viewingRow)}
         onClose={() => setViewingRow(null)}
+        feature="Guarantor"
         title={viewingRow?.fullName || 'Guarantor Details'}
-        subtitle={`ID: ${viewingRow?.guarantorCode || ''}`}
+        subtitle="Guarantor profile and verification details."
         size="lg"
       >
         {viewingRow && (

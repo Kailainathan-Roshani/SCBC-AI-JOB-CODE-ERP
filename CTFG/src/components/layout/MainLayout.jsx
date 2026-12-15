@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import LeftSidebar from './LeftSidebar';
 import TopHeader from './TopHeader';
 import ToastContainer from '../common/ToastContainer';
@@ -21,10 +20,7 @@ export default function MainLayout({ children }) {
       />
 
       <div className={`ctfg-workspace ${sidebarCollapsed ? 'collapsed' : ''}`}>
-        <TopHeader
-          onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
-          onToggleMobileSidebar={() => setMobileSidebarOpen((o) => !o)}
-        />
+        <TopHeader onToggleMobileSidebar={() => setMobileSidebarOpen((o) => !o)} />
 
         <main className="ctfg-workspace-main">
           {!authState.configured && (
@@ -36,9 +32,6 @@ export default function MainLayout({ children }) {
                   <code>.env</code> with your Firebase credentials.
                 </span>
               </div>
-              <Link to="/settings" className="btn btn-sm">
-                Setup Guide
-              </Link>
             </div>
           )}
 
@@ -50,9 +43,6 @@ export default function MainLayout({ children }) {
                   <strong>Firebase Auth Setup Required:</strong> {authState.authError}
                 </span>
               </div>
-              <Link to="/settings" className="btn btn-sm">
-                View Guide
-              </Link>
             </div>
           )}
 
@@ -64,9 +54,6 @@ export default function MainLayout({ children }) {
                   <strong>Firestore Permission Notice:</strong> {firestoreError}
                 </span>
               </div>
-              <Link to="/settings" className="btn btn-sm">
-                Rules Guide
-              </Link>
             </div>
           )}
 

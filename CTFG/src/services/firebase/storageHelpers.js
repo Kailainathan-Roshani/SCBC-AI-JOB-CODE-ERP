@@ -8,18 +8,11 @@ export const ALLOWED_DOCUMENT_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
-  'image/webp',
-  'text/csv',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ];
 
 export const ALLOWED_IMAGE_TYPES = [
   'image/jpeg',
   'image/png',
-  'image/webp',
-  'image/svg+xml',
 ];
 
 export const validateUploadFile = (file, { imagesOnly = false } = {}) => {
@@ -29,15 +22,36 @@ export const validateUploadFile = (file, { imagesOnly = false } = {}) => {
     return `File "${file.name}" exceeds the 10 MB maximum limit.`;
   }
 
+  const extension = String(file.name || '').split('.').pop().toLowerCase();
+  const expectedType = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[extension];
   const allowed = imagesOnly ? ALLOWED_IMAGE_TYPES : ALLOWED_DOCUMENT_TYPES;
 
-  if (!allowed.includes(file.type)) {
+  if (!expectedType || !allowed.includes(expectedType) || file.type !== expectedType) {
     return imagesOnly
-      ? 'Unsupported image format. Allowed: PNG, JPG, WEBP, SVG.'
-      : 'Unsupported file type. Allowed: PDF, PNG, JPG, WEBP, DOC/DOCX, XLSX, CSV.';
+      ? 'Unsupported image format. Allowed: JPG and PNG.'
+      : 'Unsupported file type or extension mismatch. Allowed: PDF, JPG, and PNG.';
   }
 
   return null;
+};
+
+export const validateReadableUploadFile = async (file, options = {}) => {
+  const basicError = validateUploadFile(file, options);
+  if (basicError) return basicError;
+  try {
+    const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    const extension = String(file.name || '').split('.').pop().toLowerCase();
+    const signatures = {
+      pdf: (data) => data[0] === 0x25 && data[1] === 0x50 && data[2] === 0x44 && data[3] === 0x46,
+      png: (data) => data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47,
+      jpg: (data) => data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff,
+      jpeg: (data) => data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff,
+    };
+    if (!signatures[extension]?.(bytes)) return 'The selected file is unreadable or its contents do not match its format.';
+    return null;
+  } catch {
+    return 'The selected file could not be read. Choose another file.';
+  }
 };
 
 export const uploadFileToStorage = async (
@@ -51,7 +65,7 @@ export const uploadFileToStorage = async (
     );
   }
 
-  const validationError = validateUploadFile(file, { imagesOnly });
+  const validationError = await validateReadableUploadFile(file, { imagesOnly });
   if (validationError) throw new Error(validationError);
 
   const formData = new FormData();

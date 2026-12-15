@@ -6,30 +6,28 @@ import {
   ClipboardCheck,
   FolderLock,
   Award,
-  CreditCard,
   Briefcase,
   UserCog,
   Bell,
   BarChart3,
-  Settings,
 } from 'lucide-react';
 
 export const SIDEBAR_GROUPS = [
   {
     id: 'main',
-    title: 'MAIN',
+    title: 'Features',
     items: [
       {
         path: '/dashboard',
         label: 'Dashboard',
-        pageTitle: 'Executive Operations Dashboard',
+        pageTitle: 'Dashboard',
         icon: LayoutDashboard,
       },
     ],
   },
   {
     id: 'customer-management',
-    title: 'CUSTOMER MANAGEMENT',
+    title: 'Features',
     items: [
       {
         path: '/customers',
@@ -47,7 +45,7 @@ export const SIDEBAR_GROUPS = [
   },
   {
     id: 'application-management',
-    title: 'APPLICATION MANAGEMENT',
+    title: 'Features',
     items: [
       {
         path: '/applications',
@@ -71,7 +69,7 @@ export const SIDEBAR_GROUPS = [
   },
   {
     id: 'guarantee-management',
-    title: 'GUARANTEE MANAGEMENT',
+    title: 'Features',
     items: [
       {
         path: '/guarantees',
@@ -82,20 +80,8 @@ export const SIDEBAR_GROUPS = [
     ],
   },
   {
-    id: 'financial-management',
-    title: 'FINANCIAL MANAGEMENT',
-    items: [
-      {
-        path: '/payments',
-        label: 'Payments',
-        pageTitle: 'Payment & Treasury Management',
-        icon: CreditCard,
-      },
-    ],
-  },
-  {
     id: 'organization-management',
-    title: 'ORGANIZATION MANAGEMENT',
+    title: 'Features',
     items: [
       {
         path: '/employees',
@@ -113,7 +99,7 @@ export const SIDEBAR_GROUPS = [
   },
   {
     id: 'communication',
-    title: 'COMMUNICATION',
+    title: 'Features',
     items: [
       {
         path: '/notifications',
@@ -126,25 +112,13 @@ export const SIDEBAR_GROUPS = [
   },
   {
     id: 'reports',
-    title: 'REPORTS',
+    title: 'Features',
     items: [
       {
         path: '/reports',
         label: 'Reports & Analytics',
         pageTitle: 'Corporate Reports & Exports',
         icon: BarChart3,
-      },
-    ],
-  },
-  {
-    id: 'system',
-    title: 'SYSTEM',
-    items: [
-      {
-        path: '/settings',
-        label: 'Settings',
-        pageTitle: 'System Configuration & Settings',
-        icon: Settings,
       },
     ],
   },
@@ -164,7 +138,7 @@ export const getRouteMeta = (pathname) => {
       path: '/dashboard',
       label: 'Dashboard',
       pageTitle: 'CTFG Guarantee Limited',
-      groupTitle: 'MAIN',
+      groupTitle: 'Dashboard',
     }
   );
 };

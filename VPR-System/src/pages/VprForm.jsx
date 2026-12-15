@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft, FiArrowRight, FiCheck, FiEye } from 'react-icons/fi';
 import ProgressBar from '../components/ProgressBar';
 import StepChips from '../components/StepChips';
@@ -48,8 +48,12 @@ function loadDraft() {
 
 export default function VprForm() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [formState, setFormState] = useState(loadDraft);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(() => {
+    const n = Number(searchParams.get('step'));
+    return Number.isInteger(n) && n >= 0 && n < SECTIONS.length ? n : 0;
+  });
   const [completedSteps, setCompletedSteps] = useState([]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -62,6 +66,25 @@ export default function VprForm() {
       // Ignore storage quota errors
     }
   }, [formState]);
+
+  // Sidebar click (?step=N) -> open that section
+  useEffect(() => {
+    const n = Number(searchParams.get('step'));
+    if (Number.isInteger(n) && n >= 0 && n < SECTIONS.length && n !== currentStep) {
+      setErrors({});
+      setFlash(null);
+      setCurrentStep(n);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  // Keep the URL in sync so the sidebar highlights the active section
+  useEffect(() => {
+    if (Number(searchParams.get('step')) !== currentStep) {
+      setSearchParams({ step: String(currentStep) }, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep]);
 
   const updateSection = (sectionKey, patch) => {
     setFormState((prev) => ({

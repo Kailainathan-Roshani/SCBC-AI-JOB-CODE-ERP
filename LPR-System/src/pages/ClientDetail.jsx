@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CascadingDropdown from '../components/CascadingDropdown';
 import FileUpload from '../components/FileUpload';
 import SearchableDropdown from '../components/SearchableDropdown';
@@ -49,6 +49,7 @@ function isImageUrl(url) {
 export default function ClientDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [client, setClient] = useState(null);
   const [editForm, setEditForm] = useState(null);
@@ -65,6 +66,7 @@ export default function ClientDetail() {
         if (active) {
           setClient(data);
           setEditForm(data);
+          if (data && searchParams.get('edit') === '1') setEditing(true);
         }
       })
       .finally(() => {

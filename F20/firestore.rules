@@ -1,0 +1,210 @@
+rules_version = '2';
+// F20 module Firestore Security Rules.
+// Roles live in users/{uid}.role ('staff' | 'admin'). Only Admin SDK / Firebase Console may write users/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
+    function isActiveUser(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && userDoc(uid).data.get('active', true) != false;
+    }
+    function roleOf(uid) { return userDoc(uid).data.get('role', null); }
+    function isStaff() { return signedIn() && isActiveUser(request.auth.uid) && roleOf(request.auth.uid) == 'staff'; }
+    function isAdmin() { return signedIn() && isActiveUser(request.auth.uid) && roleOf(request.auth.uid) == 'admin'; }
+    function nonEmpty(v) { return v is string && v.trim().size() > 0; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && counterId.matches('f20_[0-9]{4}')
+        && request.resource.data.value == 1;
+      allow update: if isStaff()
+        && counterId.matches('f20_[0-9]{4}')
+        && request.resource.data.value == resource.data.value + 1;
+    }
+
+    // Top-level activity log (scoped by staff ownership or admin full access)
+    match /f20_activity/{activityId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole == roleOf(request.auth.uid)
+        && request.resource.data.at == request.time
+        && nonEmpty(request.resource.data.appId)
+        && nonEmpty(request.resource.data.action)
+        && (isAdmin() || (isStaff() && request.resource.data.ownerUid == request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    match /f20_applications/{appId} {
+
+      function isOwner() {
+        return isStaff() && resource.data.createdBy == request.auth.uid;
+      }
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function stamped() {
+        return request.resource.data.updatedAt == request.time
+          && request.resource.data.updatedBy == request.auth.uid;
+      }
+
+      function hasAtLeastOneSupportingDoc() {
+        return request.resource.data.documents is map
+          && request.resource.data.documents.supportingFiles is list
+          && request.resource.data.documents.supportingFiles.size() >= 1;
+      }
+
+      allow read: if isAdmin() || isOwner();
+
+      allow create: if isStaff()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'Draft'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && nonEmpty(request.resource.data.refNo)
+        && request.resource.data.keys().hasOnly([
+          'refNo', 'status', 'createdBy', 'createdByName',
+          'createdAt', 'updatedAt', 'updatedBy',
+          'client', 'f20Details', 'documents'
+        ]);
+
+      // Staff may edit own records only while Draft or Correction Required.
+      // Allowed status transitions for staff:
+      //   Draft -> Submitted
+      //   Correction Required -> Resubmitted
+      function staffEdits() {
+        return isOwner()
+          && resource.data.status in ['Draft', 'Correction Required']
+          && stamped()
+          && changed().hasOnly([
+            'client', 'f20Details', 'documents',
+            'status', 'submittedAt', 'resubmittedAt',
+            'updatedAt', 'updatedBy'
+          ])
+          && (
+            (
+              request.resource.data.status == resource.data.status
+              && !changed().hasAny(['submittedAt', 'resubmittedAt'])
+            )
+            || (
+              resource.data.status == 'Draft'
+              && request.resource.data.status == 'Submitted'
+              && request.resource.data.submittedAt == request.time
+              && nonEmpty(request.resource.data.client.fullName)
+              && nonEmpty(request.resource.data.f20Details.requestTitle)
+              && hasAtLeastOneSupportingDoc()
+            )
+            || (
+              resource.data.status == 'Correction Required'
+              && request.resource.data.status == 'Resubmitted'
+              && request.resource.data.resubmittedAt == request.time
+              && nonEmpty(request.resource.data.client.fullName)
+              && nonEmpty(request.resource.data.f20Details.requestTitle)
+              && hasAtLeastOneSupportingDoc()
+            )
+          );
+      }
+
+      // Admin / Senior Officer review & completion transitions
+      function adminActions() {
+        return isAdmin()
+          && stamped()
+          && (
+            // Begin review: Submitted | Resubmitted -> Under Review
+            (
+              resource.data.status in ['Submitted', 'Resubmitted']
+              && request.resource.data.status == 'Under Review'
+              && changed().hasOnly(['status', 'review', 'updatedAt', 'updatedBy'])
+              && request.resource.data.review.reviewedBy == request.auth.uid
+              && request.resource.data.review.reviewedAt == request.time
+            )
+            ||
+            // Review decision: Submitted | Under Review | Resubmitted -> Correction Required | Approved | Rejected
+            (
+              resource.data.status in ['Submitted', 'Under Review', 'Resubmitted']
+              && changed().hasOnly(['status', 'review', 'updatedAt', 'updatedBy'])
+              && request.resource.data.review.reviewedBy == request.auth.uid
+              && request.resource.data.review.reviewedAt == request.time
+              && (
+                request.resource.data.status == 'Approved'
+                || (
+                  request.resource.data.status in ['Correction Required', 'Rejected']
+                  && nonEmpty(request.resource.data.review.comments)
+                )
+              )
+            )
+            ||
+            // Final completion: Approved -> Completed
+            (
+              resource.data.status == 'Approved'
+              && request.resource.data.status == 'Completed'
+              && changed().hasOnly(['status', 'completedBy', 'completedByName', 'completedAt', 'completionNote', 'updatedAt', 'updatedBy'])
+              && request.resource.data.completedBy == request.auth.uid
+              && request.resource.data.completedAt == request.time
+            )
+          );
+      }
+
+      allow update: if staffEdits() || adminActions();
+
+      allow delete: if isOwner() && resource.data.status == 'Draft';
+
+      // Append-only per-application activity & status history
+      match /history/{historyId} {
+        function parentNow() {
+          return get(/databases/$(database)/documents/f20_applications/$(appId)).data;
+        }
+        function parentAfter() {
+          return getAfter(/databases/$(database)/documents/f20_applications/$(appId)).data;
+        }
+
+        allow read: if isAdmin() || (isStaff() && parentNow().createdBy == request.auth.uid);
+
+        allow create: if signedIn()
+          && isActiveUser(request.auth.uid)
+          && request.resource.data.keys().hasOnly([
+            'action', 'fromStatus', 'toStatus', 'comment', 'by', 'byName', 'byRole', 'at'
+          ])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.byRole == roleOf(request.auth.uid)
+          && request.resource.data.at == request.time
+          && nonEmpty(request.resource.data.action)
+          && nonEmpty(request.resource.data.toStatus)
+          && parentAfter().updatedBy == request.auth.uid
+          && parentAfter().updatedAt == request.time
+          && (
+            (
+              !exists(/databases/$(database)/documents/f20_applications/$(appId))
+              && isStaff()
+              && request.resource.data.fromStatus == null
+              && request.resource.data.toStatus == 'Draft'
+              && parentAfter().status == 'Draft'
+              && parentAfter().createdBy == request.auth.uid
+            )
+            ||
+            (
+              exists(/databases/$(database)/documents/f20_applications/$(appId))
+              && parentNow().status == request.resource.data.fromStatus
+              && parentAfter().status == request.resource.data.toStatus
+              && parentAfter().createdBy == parentNow().createdBy
+              && ((isStaff() && parentNow().createdBy == request.auth.uid) || isAdmin())
+            )
+          );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+rules_version = '2';
+// F20 module Storage Security Rules.
+// Files live at f20/{applicationId}/{docCategory}/{fileName}.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userData() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (!('active' in userData()) || userData().active != false);
+    }
+
+    function roleOf() {
+      return userData().role;
+    }
+
+    function application(appId) {
+      return firestore.get(/databases/(default)/documents/f20_applications/$(appId)).data;
+    }
+
+    function isOwnerOf(appId) {
+      return isActiveUser()
+        && roleOf() == 'staff'
+        && application(appId).createdBy == request.auth.uid;
+    }
+
+    function validCategory(category) {
+      return category in ['supportingFiles', 'clientIdentification', 'correspondence'];
+    }
+
+    function validFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+
+    match /f20/{appId}/{category}/{fileName} {
+      allow read: if isActiveUser()
+        && (roleOf() == 'admin' || isOwnerOf(appId));
+
+      allow create, update: if isOwnerOf(appId)
+        && validCategory(category)
+        && application(appId).status in ['Draft', 'Correction Required']
+        && validFile();
+
+      allow delete: if isOwnerOf(appId)
+        && validCategory(category)
+        && application(appId).status in ['Draft', 'Correction Required'];
+    }
+  }
+}

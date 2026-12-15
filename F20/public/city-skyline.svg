@@ -1,0 +1,47 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
+
+  <defs>
+    <linearGradient id="city" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#162633"></stop>
+      <stop offset="100%" stop-color="#09151d"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- Distant buildings -->
+  <g fill="#14212e" opacity=".65">
+    <path d="M0 300V110H45V80H90V150H140V95H190
+    V175H245V120H300V200H355V150H410V210H470
+    V170H520V230H580V190H640V240H710V190H770
+    V220H830V170H890V200H950V120H1010V170H1070
+    V85H1130V130H1190V60H1250V110H1310V45H1370
+    V100H1440V300Z"></path>
+  </g>
+
+  <!-- Foreground buildings -->
+  <g fill="url(#city)">
+    <path d="M0 300V175H35V140H80V195H120V160H165
+    V220H210V185H260V250H315V210H360V255H410
+    V235H460V270H520V250H580V280H660V255H720
+    V280H790V245H850V260H910V215H960V240H1010
+    V180H1060V225H1110V145H1160V185H1210V110H1260
+    V150H1310V80H1360V130H1440V300Z"></path>
+  </g>
+
+  <!-- Subtle illuminated windows -->
+  <g fill="#155e63" opacity=".45">
+    <rect x="22" y="210" width="5" height="7"></rect>
+    <rect x="49" y="185" width="5" height="7"></rect>
+    <rect x="72" y="260" width="5" height="7"></rect>
+    <rect x="135" y="230" width="5" height="7"></rect>
+    <rect x="180" y="270" width="5" height="7"></rect>
+    <rect x="270" y="275" width="5" height="7"></rect>
+    <rect x="1125" y="210" width="5" height="7"></rect>
+    <rect x="1225" y="170" width="5" height="7"></rect>
+    <rect x="1250" y="235" width="5" height="7"></rect>
+    <rect x="1330" y="145" width="5" height="7"></rect>
+    <rect x="1390" y="190" width="5" height="7"></rect>
+    <rect x="1410" y="255" width="5" height="7"></rect>
+  </g>
+
+</svg>

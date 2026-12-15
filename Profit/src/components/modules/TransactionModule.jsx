@@ -395,20 +395,12 @@ export default function TransactionModule({
 
           <span className={`mode-pill ${editingDocId ? 'edit' : 'create'}`}>
             <CheckCircle2 size={14} />
-            {editingDocId ? `Editing ${formData[idFieldName]}` : 'New Record Mode'}
+            {editingDocId ? 'Editing Record' : 'New Record Mode'}
           </span>
         </div>
 
         <form className="card-body" onSubmit={handleSave} noValidate>
           <div className="form-grid">
-            <FormField
-              label={idLabel}
-              name={idFieldName}
-              value={formData[idFieldName]}
-              readOnly
-              hint="Auto-Generated"
-            />
-
             <FormField
               label={titleFieldLabel}
               name="title"

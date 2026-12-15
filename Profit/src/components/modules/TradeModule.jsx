@@ -179,9 +179,6 @@ export default function TradeModule({ mode }) {
         : validatePhone(contactValue, { label: partyContactLabel });
       if (contactError) nextErrors[partyContactField] = contactError;
     }
-    if (isSales && isBlank(formData[refField])) {
-      nextErrors[refField] = `${refLabel} is required.`;
-    }
     if (isBlank(formData.productName)) {
       nextErrors.productName = `${productLabel} is required.`;
     }
@@ -526,19 +523,23 @@ export default function TradeModule({ mode }) {
 
           <span className={`mode-pill ${editingDocId ? 'edit' : 'create'}`}>
             <CheckCircle2 size={14} />
-            {editingDocId ? `Editing ${formData[idFieldName]}` : 'New Record Mode'}
+            {editingDocId
+              ? (isSales ? 'Editing Record' : `Editing ${formData[idFieldName]}`)
+              : 'New Record Mode'}
           </span>
         </div>
 
         <form className="card-body" onSubmit={handleSave} noValidate>
           <div className="form-grid">
-            <FormField
-              label={idLabel}
-              name={idFieldName}
-              value={formData[idFieldName]}
-              readOnly
-              hint="Auto-Generated"
-            />
+            {!isSales && (
+              <FormField
+                label={idLabel}
+                name={idFieldName}
+                value={formData[idFieldName]}
+                readOnly
+                hint="Auto-Generated"
+              />
+            )}
 
             <FormField
               label={partyNameLabel}
@@ -559,15 +560,16 @@ export default function TradeModule({ mode }) {
               error={errors[partyContactField]}
             />
 
-            <FormField
-              label={refLabel}
-              name={refField}
-              value={formData[refField]}
-              onChange={handleFieldChange}
-              placeholder={isSales ? 'INV-...' : 'PO / Supplier ref #'}
-              required={isSales}
-              error={errors[refField]}
-            />
+            {!isSales && (
+              <FormField
+                label={refLabel}
+                name={refField}
+                value={formData[refField]}
+                onChange={handleFieldChange}
+                placeholder="PO / Supplier ref #"
+                error={errors[refField]}
+              />
+            )}
 
             <FormField
               label={productLabel}

@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // SAR Sub System uses Cloud Firestore (Spark Free Plan) without login or billing.
+    match /sar_requests/{requestId} {
+      allow read, write: if true;
+    }
+  }
+}

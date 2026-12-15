@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Environment variables (keep credentials out of Git)
+.env
+.env.local
+.env.*.local
+
+# Logs and editor files
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+.vercel/
+*.backup
+*.bak

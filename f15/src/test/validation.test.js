@@ -8,8 +8,10 @@ import {
   validateAuditorAccounting,
   validateAgmDetails,
   validateBeneficialOwnerItem,
-  validateDeclaration,
-  validatePayment,
+  validatePhone,
+  validatePostalCode,
+  validateAttachmentFile,
+  normalizeNic,
   evaluateBundleReadiness,
 } from '../utils/validation';
 
@@ -29,7 +31,7 @@ describe('Form 15 Validation Suite', () => {
       financialYearEnd: '2024-03-31',
       registeredAddress: '100 Main St',
       email: 'corp@apex.com',
-      phone: '+1 555 1234',
+      phone: '0771234567',
     });
     expect(dateErrs.annualReturnDate).toMatch(/precede/i);
 
@@ -42,7 +44,7 @@ describe('Form 15 Validation Suite', () => {
       financialYearEnd: '2025-03-31',
       registeredAddress: '100 Main St',
       email: 'corp@apex.com',
-      phone: '+1 555 1234',
+      phone: '0771234567',
     });
     expect(Object.keys(validErrs)).toHaveLength(0);
   });
@@ -58,7 +60,7 @@ describe('Form 15 Validation Suite', () => {
     expect(errs.paidUpAmount).toMatch(/exceed/i);
   });
 
-  it('validates Shareholder, Director, Secretary, Auditor, AGM, BO, Declaration, and Payment', () => {
+  it('validates Shareholder, Director, Secretary, Auditor, AGM, and beneficial-owner records', () => {
     expect(
       Object.keys(
         validateShareholderItem({
@@ -136,35 +138,48 @@ describe('Form 15 Validation Suite', () => {
       )
     ).toHaveLength(0);
 
-    expect(
-      Object.keys(
-        validateDeclaration({
-          declarantName: 'John Smith',
-          declarantRole: 'Director',
-          declarantIdNumber: 'N123456',
-          declarationDate: '2025-06-20',
-          confirmedTrueAndCorrect: true,
-          confirmedStatutoryCompliance: true,
-        })
-      )
-    ).toHaveLength(0);
+    expect(validatePhone('0771234567')).toBe('');
+    expect(validatePhone('+94771234567')).toMatch(/10-digit/i);
+    expect(validatePhone('0812345678')).toMatch(/starting with 07/i);
+    expect(validatePostalCode('10100')).toBe('');
+    expect(validatePostalCode('10 100')).toMatch(/5 digits/i);
+    expect(normalizeNic('900123456v')).toBe('900123456V');
+    expect(validateAttachmentFile({ name: 'support.pdf', size: 1024, type: 'application/pdf' })).toBe('');
+    expect(validateAttachmentFile({ name: 'support.docx', size: 1024, type: 'application/pdf' })).toMatch(/Only PDF/i);
+  });
 
-    expect(
-      Object.keys(
-        validatePayment({
-          paymentMethod: 'Bank Transfer / EFT',
-          payerName: 'Apex Holdings Ltd',
-          referenceNumber: 'PAY-2025-001',
-          amount: 60,
-        })
-      )
-    ).toHaveLength(0);
+  it('rejects invalid NICs, emails, company names, dates, and duplicate companies', () => {
+    const errs = validateCompanyDetails({
+      companyName: 'Bad <Company>',
+      registrationNumber: 'PV 1',
+      companyType: 'Select one',
+      incorporationDate: '2024-02-30',
+      annualReturnDate: '2024-01-01',
+      financialYearEnd: '2023-12-31',
+      registeredAddress: '   ',
+      email: 'bad email@example.com',
+      phone: '0771234567',
+    }, [{ id: 'existing', companyName: 'Bad <Company>', registrationNumber: 'PV 1' }]);
+    expect(errs.companyName).toBeDefined();
+    expect(errs.companyType).toBeDefined();
+    expect(errs.incorporationDate).toMatch(/valid/i);
+    expect(errs.email).toMatch(/valid/i);
+    expect(errs.registeredAddress).toMatch(/required/i);
+
+    expect(validateShareholderItem({
+      fullName: 'Jane Doe', shareholderType: 'Individual', idOrRegNumber: '12345678V',
+      shareClass: 'Ordinary Shares', numberOfShares: 10, address: '10 Main Street',
+    }).idOrRegNumber).toMatch(/exactly 9 digits/i);
+    expect(validateShareholderItem({
+      fullName: 'Jane Doe', shareholderType: 'Individual', idOrRegNumber: '900 123456V',
+      shareClass: 'Ordinary Shares', numberOfShares: 10, address: '10 Main Street',
+    }).idOrRegNumber).toMatch(/12-digit new NIC/i);
   });
 
   it('evaluates full bundle readiness accurately', () => {
     const incomplete = evaluateBundleReadiness({});
     expect(incomplete.isReady).toBe(false);
-    expect(incomplete.checks).toHaveLength(9);
+    expect(incomplete.checks).toHaveLength(8);
 
     const complete = evaluateBundleReadiness({
       application: { beneficialOwnershipNotApplicable: false },
@@ -177,13 +192,13 @@ describe('Form 15 Validation Suite', () => {
         financialYearEnd: '2025-03-31',
         registeredAddress: '100 Main St',
         email: 'corp@apex.com',
-        phone: '+1 555 1234',
+        phone: '0771234567',
       },
       shareCapital: [
         { shareClass: 'Ordinary Shares', numberOfShares: 100, nominalValuePerShare: 10, currency: 'USD', paidUpAmount: 1000 },
       ],
       shareholders: [
-        { fullName: 'Jane Doe', shareholderType: 'Individual', idOrRegNumber: '900123', shareClass: 'Ordinary Shares', numberOfShares: 100, address: '42 Harbor Rd' },
+        { fullName: 'Jane Doe', shareholderType: 'Individual', idOrRegNumber: '200012312345', shareClass: 'Ordinary Shares', numberOfShares: 100, address: '42 Harbor Rd' },
       ],
       directors: [
         { fullName: 'John Smith', designation: 'Director', idOrPassport: 'N123456', nationality: 'British', appointmentDate: '2022-01-10', residentialAddress: '12 Oak Ave' },
@@ -211,7 +226,7 @@ describe('Form 15 Validation Suite', () => {
       beneficialOwners: [
         {
           fullName: 'Jane Doe',
-          idOrPassport: '900123',
+          idOrPassport: '200012312345',
           nationality: 'British',
           ownershipPercentage: 100,
           controlNature: 'Direct Shareholding (>= 10%)',
@@ -219,15 +234,7 @@ describe('Form 15 Validation Suite', () => {
           residentialAddress: '42 Harbor Rd',
         },
       ],
-      attachments: [{ id: 'att-1', fileName: 'fs.pdf', category: 'Financial Statements' }],
-      declaration: {
-        declarantName: 'John Smith',
-        declarantRole: 'Director',
-        declarantIdNumber: 'N123456',
-        declarationDate: '2025-06-20',
-        confirmedTrueAndCorrect: true,
-        confirmedStatutoryCompliance: true,
-      },
+      attachments: [{ id: 'att-1', fileName: 'fs.pdf', fileSize: 1024, mimeType: 'application/pdf', category: 'Financial Statements' }],
     });
     expect(complete.isReady).toBe(true);
   });

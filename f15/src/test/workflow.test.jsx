@@ -85,7 +85,7 @@ describe('Form 15 Application Shell & Workflow', () => {
     expect(screen.queryByText(/Create Account/i)).not.toBeInTheDocument();
   });
 
-  it('opens the new Dashboard via navigation and displays all required sections', async () => {
+  it('opens the Dashboard from the sidebar and displays all required sections', async () => {
     render(<App />);
 
     await waitFor(() => {
@@ -94,7 +94,7 @@ describe('Form 15 Application Shell & Workflow', () => {
 
     const dashNavBtn = screen
       .getAllByRole('button', { name: /Dashboard/i })
-      .find((el) => el.className.includes('nav-btn'));
+      .find((el) => el.className.includes('sidebar-step'));
     expect(dashNavBtn).toBeDefined();
     fireEvent.click(dashNavBtn);
 
@@ -115,12 +115,24 @@ describe('Form 15 Application Shell & Workflow', () => {
     expect(screen.getByRole('heading', { name: 'Company Details' })).toBeInTheDocument();
   });
 
-  it('navigates across all 12 Form 15 modules via sidebar steps', async () => {
+  it('removes the top navigation links and stepper, then navigates the 10 remaining modules', async () => {
     render(<App />);
 
     await waitFor(() => {
       expect(screen.getByLabelText(/Registered Company Name/i)).toBeInTheDocument();
     });
+
+    const topbar = screen.getByRole('banner');
+    expect(topbar).toHaveTextContent('FORM 15');
+    expect(topbar).toHaveTextContent('Filings');
+    expect(topbar).toHaveTextContent('New Return');
+    expect(topbar).toHaveTextContent('Save Draft');
+    expect(topbar).not.toHaveTextContent('Dashboard');
+    expect(topbar).not.toHaveTextContent('Company Details');
+    expect(topbar).not.toHaveTextContent('Review & Submit');
+    expect(topbar).not.toHaveTextContent('Payment');
+    expect(topbar).not.toHaveTextContent('Confirmation');
+    expect(screen.queryByLabelText('Step Progress')).not.toBeInTheDocument();
 
     const expectedModules = [
       'Company Details',
@@ -131,9 +143,7 @@ describe('Form 15 Application Shell & Workflow', () => {
       'AGM Details',
       'Beneficial Ownership',
       'Attachments',
-      'Declaration',
       'Review & Submit',
-      'Payment',
       'Submission Confirmation',
     ];
 
@@ -145,7 +155,9 @@ describe('Form 15 Application Shell & Workflow', () => {
       fireEvent.click(btn);
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     });
-  });
+    expect(screen.queryByRole('heading', { name: 'Declaration' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Payment' })).not.toBeInTheDocument();
+  }, 15000);
 
   it('shows validation errors when submitting empty Company Details', async () => {
     render(<App />);

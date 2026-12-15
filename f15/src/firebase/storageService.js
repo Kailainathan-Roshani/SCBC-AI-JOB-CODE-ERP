@@ -29,12 +29,20 @@ export async function uploadAttachmentFile(applicationId, file, onProgress) {
 
   if (onProgress) onProgress(100);
 
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  const mimeType = file.type || {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+  }[extension] || 'application/octet-stream';
+
   return {
     storagePath: result.public_id,
     downloadUrl: result.secure_url,
     fileName: file.name,
     fileSize: file.size,
-    mimeType: file.type || "application/octet-stream",
+    mimeType,
   };
 }
 

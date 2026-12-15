@@ -34,14 +34,9 @@ export default function AgmDetailsModule() {
 
   const handleChange = (field) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setForm((prev) => ({ ...prev, [field]: val }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...form, [field]: val };
+    setForm(updated);
+    if (Object.keys(errors).length) setErrors(validateAgmDetails(updated));
   };
 
   const handleSave = async (goNext) => {
@@ -85,7 +80,7 @@ export default function AgmDetailsModule() {
         </div>
 
         <div className="field">
-          <label htmlFor="agmDividend">Dividend Declaration Status</label>
+          <label htmlFor="agmDividend">Dividend Status</label>
           <input
             id="agmDividend"
             type="text"

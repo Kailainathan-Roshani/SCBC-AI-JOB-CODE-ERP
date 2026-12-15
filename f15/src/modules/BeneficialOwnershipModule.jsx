@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Edit3, KeyRound, Plus, Trash2, X } from 'lucide-react';
 import { useForm15 } from '../context/Form15Context';
-import { validateBeneficialOwnerItem } from '../utils/validation';
+import { normalizeNic, validateBeneficialOwnerItem } from '../utils/validation';
 import ModuleFooter from '../components/common/ModuleFooter';
 
 const EMPTY_BO = {
@@ -47,14 +47,9 @@ export default function BeneficialOwnershipModule() {
 
   const handleChange = (field) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setForm((prev) => ({ ...prev, [field]: val }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...form, [field]: val };
+    setForm(updated);
+    if (Object.keys(errors).length) setErrors(validateBeneficialOwnerItem(updated, owners, editingId));
   };
 
   const resetForm = () => {
@@ -65,7 +60,7 @@ export default function BeneficialOwnershipModule() {
 
   const handleSaveItem = async (e) => {
     e.preventDefault();
-    const errs = validateBeneficialOwnerItem(form);
+    const errs = validateBeneficialOwnerItem(form, owners, editingId);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       addFlash('Please fix the highlighted beneficial ownership fields.', 'error');
@@ -74,6 +69,7 @@ export default function BeneficialOwnershipModule() {
 
     const payload = {
       ...form,
+      idOrPassport: normalizeNic(form.idOrPassport),
       ownershipPercentage: Number(form.ownershipPercentage),
       votingRightsPercentage: form.votingRightsPercentage
         ? Number(form.votingRightsPercentage)
@@ -267,8 +263,8 @@ export default function BeneficialOwnershipModule() {
 
         {notApplicable ? (
           <div className="alert-ok">
-            Statutory declaration recorded: No natural person holds registrable beneficial ownership
-            or effective control for this return period.
+            No natural person holds registrable beneficial ownership or effective control for this
+            return period.
           </div>
         ) : owners.length === 0 ? (
           <div className="empty-box">

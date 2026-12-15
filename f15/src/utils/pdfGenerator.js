@@ -14,8 +14,6 @@ export function generateForm15Pdf(bundle) {
     agmDetail = {},
     beneficialOwners = [],
     attachments = [],
-    declaration = {},
-    payments = [],
     submissionRecord = null,
   } = bundle || {};
 
@@ -213,26 +211,7 @@ export function generateForm15Pdf(bundle) {
   }
   y += 6;
 
-  sectionTitle('9. DECLARATION');
-  keyValue('Declarant', `${declaration?.declarantName || '—'} (${declaration?.declarantRole || '—'})`);
-  keyValue('Declarant ID', declaration?.declarantIdNumber);
-  keyValue('Declaration Date', declaration?.declarationDate);
-  keyValue(
-    'Attestation',
-    declaration?.confirmedTrueAndCorrect && declaration?.confirmedStatutoryCompliance
-      ? 'Confirmed true, complete, and authorized'
-      : 'Pending confirmation'
-  );
-  y += 6;
-
-  sectionTitle('10. PAYMENT & SUBMISSION RECORD');
-  const latestPayment = payments[0] || null;
-  keyValue(
-    'Payment Recorded',
-    latestPayment
-      ? `${formatCurrency(latestPayment.amount, latestPayment.currency || 'USD')} via ${latestPayment.paymentMethod} (Ref: ${latestPayment.referenceNumber})`
-      : 'No payment record logged'
-  );
+  sectionTitle('9. SUBMISSION RECORD');
   keyValue('Receipt / Submission ID', submissionRecord?.receiptNumber || application?.submissionReceiptNumber);
   keyValue('Recorded Timestamp', formatTimestamp(submissionRecord?.submittedAt || application?.submittedAt));
 

@@ -53,14 +53,9 @@ export default function ShareCapitalModule() {
 
   const handleChange = (field) => (e) => {
     const val = e.target.value;
-    setForm((prev) => ({ ...prev, [field]: val }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...form, [field]: val };
+    setForm(updated);
+    if (Object.keys(errors).length) setErrors(validateShareCapitalItem(updated, items, editingId));
   };
 
   const resetForm = () => {
@@ -71,7 +66,7 @@ export default function ShareCapitalModule() {
 
   const handleSaveItem = async (e) => {
     e.preventDefault();
-    const validationErrors = validateShareCapitalItem(form);
+    const validationErrors = validateShareCapitalItem(form, items, editingId);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       addFlash('Please review the share capital fields.', 'error');

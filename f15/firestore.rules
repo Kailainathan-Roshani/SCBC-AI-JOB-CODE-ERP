@@ -1,10 +1,165 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // This Form 15 portal operates without a login gate per project specification.
-    // Restrict collections explicitly to the 14 Form 15 domain collections.
+    function validEmail(value) {
+      return value is string && value.matches('^[^ @]+@[^ @]+\\.[^ @]+$');
+    }
+
+    function validMobile(value) {
+      return value is string && value.matches('^07[0-9]{8}$');
+    }
+
+    function validDateString(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function validAddress(value) {
+      return value is string && value.size() >= 5 && value.size() <= 500;
+    }
+
+    function hasApplicationId(data) {
+      return data.applicationId is string && data.applicationId.size() > 0;
+    }
+
+    function validCompany(data) {
+      return hasApplicationId(data)
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 200
+        && data.registrationNumber is string && data.registrationNumber.size() > 0
+        && data.companyType in [
+          'Private Limited Company', 'Public Limited Company',
+          'Company Limited by Guarantee', 'Unlimited Company',
+          'Overseas / Foreign Registered Company'
+        ]
+        && validDateString(data.incorporationDate)
+        && validDateString(data.annualReturnDate)
+        && validDateString(data.financialYearEnd)
+        && validAddress(data.registeredAddress)
+        && validEmail(data.email)
+        && validMobile(data.phone);
+    }
+
+    function validShareCapital(data) {
+      return hasApplicationId(data)
+        && data.shareClass is string && data.shareClass.size() > 0
+        && data.currency in ['USD', 'LKR', 'GBP', 'EUR', 'SGD', 'AUD']
+        && data.numberOfShares is number && data.numberOfShares > 0
+        && data.nominalValuePerShare is number && data.nominalValuePerShare > 0
+        && data.paidUpAmount is number && data.paidUpAmount >= 0;
+    }
+
+    function validShareholder(data) {
+      return hasApplicationId(data)
+        && data.fullName is string && data.fullName.size() > 0
+        && data.shareholderType in ['Individual', 'Corporate']
+        && data.idOrRegNumber is string && data.idOrRegNumber.size() > 0
+        && data.shareClass is string && data.shareClass.size() > 0
+        && data.numberOfShares is number && data.numberOfShares > 0
+        && validAddress(data.address)
+        && (data.email == '' || validEmail(data.email));
+    }
+
+    function validDirector(data) {
+      return hasApplicationId(data)
+        && data.fullName is string && data.fullName.size() > 0
+        && data.idOrPassport is string && data.idOrPassport.size() > 0
+        && data.designation is string && data.designation.size() > 0
+        && data.nationality is string && data.nationality.size() > 0
+        && validDateString(data.appointmentDate)
+        && validAddress(data.residentialAddress)
+        && (data.email == '' || validEmail(data.email));
+    }
+
+    function validSecretary(data) {
+      return hasApplicationId(data)
+        && data.fullName is string && data.fullName.size() > 0
+        && data.secretaryType in ['Individual', 'Corporate Secretarial Firm']
+        && data.qualificationOrRegNo is string && data.qualificationOrRegNo.size() > 0
+        && validDateString(data.appointmentDate)
+        && validAddress(data.address)
+        && (data.email == '' || validEmail(data.email))
+        && (data.phone == '' || validMobile(data.phone));
+    }
+
+    function validAuditor(data) {
+      return hasApplicationId(data)
+        && (data.auditorExempt == true
+          ? data.exemptionReason is string && data.exemptionReason.size() > 0
+          : data.firmName is string && data.firmName.size() > 0
+            && data.registrationNumber is string && data.registrationNumber.size() > 0
+            && data.leadPartner is string && data.leadPartner.size() > 0
+            && validDateString(data.appointmentDate)
+            && validAddress(data.officeAddress)
+            && (data.email == '' || validEmail(data.email))
+            && (data.phone == '' || validMobile(data.phone)));
+    }
+
+    function validAccounting(data) {
+      return hasApplicationId(data)
+        && validAddress(data.recordsLocation)
+        && validDateString(data.accountingPeriodStart)
+        && validDateString(data.accountingPeriodEnd)
+        && data.accountingPeriodEnd >= data.accountingPeriodStart
+        && data.accountingFramework is string && data.accountingFramework.size() > 0
+        && data.custodianName is string && data.custodianName.size() > 0;
+    }
+
+    function validAgm(data) {
+      return hasApplicationId(data)
+        && data.agmStatus in ['Held', 'Written Resolution', 'Dispensed / Exempt']
+        && (data.agmStatus == 'Held'
+          ? validDateString(data.agmDate) && data.agmVenue is string && data.agmVenue.size() >= 5
+            && data.chairperson is string && data.chairperson.size() > 0
+            && data.quorumPresent is string && data.quorumPresent.size() > 0
+          : validDateString(data.resolutionDate) && data.statutoryBasis is string && data.statutoryBasis.size() > 0);
+    }
+
+    function validBeneficialOwner(data) {
+      return hasApplicationId(data)
+        && data.fullName is string && data.fullName.size() > 0
+        && data.idOrPassport is string && data.idOrPassport.size() > 0
+        && data.nationality is string && data.nationality.size() > 0
+        && data.ownershipPercentage is number && data.ownershipPercentage > 0 && data.ownershipPercentage <= 100
+        && data.controlNature is string && data.controlNature.size() > 0
+        && validDateString(data.effectiveDate)
+        && validAddress(data.residentialAddress);
+    }
+
+    function validAttachment(data) {
+      return hasApplicationId(data)
+        && data.fileName is string && data.fileName.size() > 0
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 10485760
+        && data.mimeType in ['application/pdf', 'image/jpeg', 'image/png']
+        && data.downloadUrl is string && data.downloadUrl.size() > 0;
+    }
+
+    function validSubmission(data) {
+      return hasApplicationId(data)
+        && data.receiptNumber is string && data.receiptNumber.size() > 0
+        && data.companyName is string && data.companyName.size() > 0
+        && data.registrationNumber is string && data.registrationNumber.size() > 0
+        && data.submittedAt is string && data.submittedAt.size() > 0;
+    }
+
+    function validFormWrite(collection, data) {
+      return collection == 'form15Applications'
+        ? data.referenceNumber is string && data.referenceNumber.size() > 0 && data.status is string
+        : collection == 'companies' ? validCompany(data)
+        : collection == 'shareCapital' ? validShareCapital(data)
+        : collection == 'shareholders' ? validShareholder(data)
+        : collection == 'directors' ? validDirector(data)
+        : collection == 'secretaries' ? validSecretary(data)
+        : collection == 'auditors' ? validAuditor(data)
+        : collection == 'accountingRecords' ? validAccounting(data)
+        : collection == 'agmDetails' ? validAgm(data)
+        : collection == 'beneficialOwners' ? validBeneficialOwner(data)
+        : collection == 'attachments' ? validAttachment(data)
+        : collection == 'submissionRecords' ? validSubmission(data)
+        // Existing legacy records remain readable and writable for compatibility.
+        : collection in ['declarations', 'payments'];
+    }
+
     match /{collection}/{docId} {
-      allow read, write: if collection in [
+      allow read: if collection in [
         'companies',
         'shareCapital',
         'shareholders',
@@ -19,6 +174,16 @@ service cloud.firestore {
         'form15Applications',
         'payments',
         'submissionRecords'
+      ];
+      allow create, update: if collection in [
+        'companies', 'shareCapital', 'shareholders', 'directors', 'secretaries',
+        'auditors', 'accountingRecords', 'agmDetails', 'beneficialOwners',
+        'attachments', 'declarations', 'form15Applications', 'payments', 'submissionRecords'
+      ] && validFormWrite(collection, request.resource.data);
+      allow delete: if collection in [
+        'companies', 'shareCapital', 'shareholders', 'directors', 'secretaries',
+        'auditors', 'accountingRecords', 'agmDetails', 'beneficialOwners',
+        'attachments', 'declarations', 'form15Applications', 'payments', 'submissionRecords'
       ];
     }
   }

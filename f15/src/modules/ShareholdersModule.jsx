@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Edit3, Plus, Trash2, Users, X } from 'lucide-react';
 import { useForm15 } from '../context/Form15Context';
 import { SHARE_CLASSES } from '../constants/formModules';
-import { validateShareholderItem } from '../utils/validation';
+import { normalizeNic, validateShareholderItem } from '../utils/validation';
 import { formatNumber } from '../utils/formatters';
 import ModuleFooter from '../components/common/ModuleFooter';
 
@@ -43,14 +43,9 @@ export default function ShareholdersModule() {
 
   const handleChange = (field) => (e) => {
     const val = e.target.value;
-    setForm((prev) => ({ ...prev, [field]: val }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...form, [field]: val };
+    setForm(updated);
+    if (Object.keys(errors).length) setErrors(validateShareholderItem(updated, shareholders, editingId));
   };
 
   const resetForm = () => {
@@ -61,7 +56,7 @@ export default function ShareholdersModule() {
 
   const handleSaveItem = async (e) => {
     e.preventDefault();
-    const validationErrors = validateShareholderItem(form);
+    const validationErrors = validateShareholderItem(form, shareholders, editingId);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       addFlash('Please fix the highlighted shareholder fields.', 'error');
@@ -70,6 +65,8 @@ export default function ShareholdersModule() {
 
     const payload = {
       ...form,
+      idOrRegNumber: normalizeNic(form.idOrRegNumber),
+      email: form.email.trim(),
       numberOfShares: Number(form.numberOfShares),
       sharesTransferredInYear: Number(form.sharesTransferredInYear || 0),
     };

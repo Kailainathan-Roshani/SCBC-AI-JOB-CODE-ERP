@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Briefcase, Edit3, Plus, Trash2, UserCheck, X } from 'lucide-react';
 import { useForm15 } from '../context/Form15Context';
-import { validateDirectorItem, validateSecretary } from '../utils/validation';
+import { normalizeNic, validateDirectorItem, validateSecretary } from '../utils/validation';
 import ModuleFooter from '../components/common/ModuleFooter';
 
 const EMPTY_DIRECTOR = {
@@ -66,26 +66,16 @@ export default function DirectorsSecretaryModule() {
 
   const handleDirChange = (field) => (e) => {
     const val = e.target.value;
-    setDirForm((prev) => ({ ...prev, [field]: val }));
-    if (dirErrors[field]) {
-      setDirErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...dirForm, [field]: val };
+    setDirForm(updated);
+    if (Object.keys(dirErrors).length) setDirErrors(validateDirectorItem(updated, directors, editingDirId));
   };
 
   const handleSecChange = (field) => (e) => {
     const val = e.target.value;
-    setSecForm((prev) => ({ ...prev, [field]: val }));
-    if (secErrors[field]) {
-      setSecErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...secForm, [field]: val };
+    setSecForm(updated);
+    if (Object.keys(secErrors).length) setSecErrors(validateSecretary(updated));
   };
 
   const resetDirForm = () => {
@@ -96,16 +86,16 @@ export default function DirectorsSecretaryModule() {
 
   const handleSaveDirector = async (e) => {
     e.preventDefault();
-    const errs = validateDirectorItem(dirForm);
+    const errs = validateDirectorItem(dirForm, directors, editingDirId);
     if (Object.keys(errs).length > 0) {
       setDirErrors(errs);
       addFlash('Please complete the required director fields.', 'error');
       return;
     }
     if (editingDirId) {
-      await editDirector(editingDirId, dirForm);
+      await editDirector(editingDirId, { ...dirForm, idOrPassport: normalizeNic(dirForm.idOrPassport), email: dirForm.email.trim() });
     } else {
-      await addDirector(dirForm);
+      await addDirector({ ...dirForm, idOrPassport: normalizeNic(dirForm.idOrPassport), email: dirForm.email.trim() });
     }
     resetDirForm();
   };
@@ -401,14 +391,18 @@ export default function DirectorsSecretaryModule() {
             {secErrors.email && <p className="err">{secErrors.email}</p>}
           </div>
 
-          <div className="field">
-            <label htmlFor="secPhone">Phone</label>
+          <div className={`field ${secErrors.phone ? 'has-error' : ''}`}>
+            <label htmlFor="secPhone">Mobile Phone</label>
             <input
               id="secPhone"
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
               value={secForm.phone}
               onChange={handleSecChange('phone')}
+              placeholder="0771234567"
             />
+            {secErrors.phone && <p className="err">{secErrors.phone}</p>}
           </div>
 
           <div className={`field field-span-2 ${secErrors.address ? 'has-error' : ''}`}>

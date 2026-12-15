@@ -16,9 +16,7 @@ import AuditorAccountingModule from './modules/AuditorAccountingModule';
 import AgmDetailsModule from './modules/AgmDetailsModule';
 import BeneficialOwnershipModule from './modules/BeneficialOwnershipModule';
 import AttachmentsModule from './modules/AttachmentsModule';
-import DeclarationModule from './modules/DeclarationModule';
 import ReviewSubmitModule from './modules/ReviewSubmitModule';
-import PaymentModule from './modules/PaymentModule';
 import SubmissionConfirmationModule from './modules/SubmissionConfirmationModule';
 
 const MODULE_COMPONENTS = [
@@ -30,9 +28,7 @@ const MODULE_COMPONENTS = [
   AgmDetailsModule,
   BeneficialOwnershipModule,
   AttachmentsModule,
-  DeclarationModule,
   ReviewSubmitModule,
-  PaymentModule,
   SubmissionConfirmationModule,
 ];
 
@@ -81,14 +77,6 @@ function Form15Workspace() {
             <ActiveModule />
           )}
 
-          <footer className="footer no-print">
-            <div className="row between">
-              <span className="foot-brand">
-                <strong>FORM 15</strong> &mdash; Company Annual Return Management System
-              </span>
-              <span>Cloud Firestore &amp; Firebase Storage Enabled</span>
-            </div>
-          </footer>
         </main>
       </div>
     </>

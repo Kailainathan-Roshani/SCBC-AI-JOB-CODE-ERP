@@ -30,6 +30,7 @@ export default function CompanyDetailsModule() {
     saveCompanyDetails,
     removeApplication,
     addFlash,
+    applicationsList,
   } = useForm15();
 
   const [form, setForm] = useState(INITIAL_COMPANY);
@@ -46,24 +47,19 @@ export default function CompanyDetailsModule() {
 
   const handleChange = (field) => (e) => {
     const val = e.target.value;
-    setForm((prev) => ({ ...prev, [field]: val }));
-    if (errors[field]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+    const updated = { ...form, [field]: val, applicationId };
+    setForm(updated);
+    if (Object.keys(errors).length) setErrors(validateCompanyDetails(updated, applicationsList));
   };
 
   const handleSave = async (goNext) => {
-    const validationErrors = validateCompanyDetails(form);
+    const validationErrors = validateCompanyDetails({ ...form, applicationId }, applicationsList);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       addFlash('Please fix the highlighted Company Details fields.', 'error');
       return;
     }
-    await saveCompanyDetails(form, { goNext });
+    await saveCompanyDetails({ ...form, companyName: form.companyName.trim().replace(/\s+/g, ' '), email: form.email.trim() }, { goNext });
   };
 
   const handleSubmit = async (e) => {
@@ -112,6 +108,7 @@ export default function CompanyDetailsModule() {
             value={form.companyName}
             onChange={handleChange('companyName')}
             placeholder="Enter exact registered company name"
+            aria-invalid={Boolean(errors.companyName)}
           />
           {errors.companyName && <p className="err">{errors.companyName}</p>}
         </div>
@@ -219,7 +216,10 @@ export default function CompanyDetailsModule() {
             type="tel"
             value={form.phone}
             onChange={handleChange('phone')}
-            placeholder="+1 555 0100"
+            placeholder="0771234567"
+            inputMode="numeric"
+            maxLength={10}
+            aria-invalid={Boolean(errors.phone)}
           />
           {errors.phone && <p className="err">{errors.phone}</p>}
         </div>

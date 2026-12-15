@@ -68,7 +68,7 @@ export default function DashboardPage() {
     let approved = 0;
     let rejected = 0;
     let draftOnly = 0;
-    let awaitingPayment = 0;
+    let submitted = 0;
 
     applicationsList.forEach((app) => {
       const bucket = classifyApplicationStatus(app.status);
@@ -77,7 +77,7 @@ export default function DashboardPage() {
       else {
         pending += 1;
         if (String(app.status || '').toLowerCase().includes('submitted')) {
-          awaitingPayment += 1;
+          submitted += 1;
         } else {
           draftOnly += 1;
         }
@@ -90,7 +90,7 @@ export default function DashboardPage() {
       approved,
       rejected,
       draftOnly,
-      awaitingPayment,
+      submitted,
     };
   }, [applicationsList]);
 
@@ -108,9 +108,9 @@ export default function DashboardPage() {
       },
       {
         key: 'submitted',
-        label: 'Submitted (Pending Payment)',
-        count: metrics.awaitingPayment,
-        percent: pct(metrics.awaitingPayment),
+        label: 'Submitted',
+        count: metrics.submitted,
+        percent: pct(metrics.submitted),
         colorClass: 'cyan',
         stroke: '#22D3EE',
       },
@@ -192,19 +192,6 @@ export default function DashboardPage() {
       }
     });
 
-    (bundle.payments || []).forEach((p) => {
-      const dt = toDateObj(p.paidAt || p.createdAt);
-      if (dt) {
-        events.push({
-          id: `pay-${p.id}`,
-          title: `Payment Recorded (${p.referenceNumber})`,
-          meta: `${p.paymentMethod} · ${formatTimestamp(dt)}`,
-          ts: dt.getTime(),
-          appId: applicationId,
-        });
-      }
-    });
-
     (bundle.attachments || []).forEach((att) => {
       const dt = toDateObj(att.uploadedAtIso || att.createdAt);
       if (dt) {
@@ -219,7 +206,7 @@ export default function DashboardPage() {
     });
 
     return events.sort((a, b) => b.ts - a.ts).slice(0, 6);
-  }, [applicationsList, bundle.payments, bundle.attachments, applicationId]);
+  }, [applicationsList, bundle.attachments, applicationId]);
 
   const activeCompanyName =
     bundle.company?.companyName || bundle.application?.companyName || 'Unsaved Draft Return';
@@ -293,7 +280,7 @@ export default function DashboardPage() {
           <div className="stat" style={{ color: 'var(--cyan)' }}>
             {metrics.pending}
             <small>
-              {metrics.draftOnly} draft · {metrics.awaitingPayment} awaiting payment
+              {metrics.draftOnly} draft · {metrics.submitted} submitted
             </small>
           </div>
         </div>
@@ -718,7 +705,7 @@ export default function DashboardPage() {
             <div className="empty-box">
               <h3>No Activity Recorded Yet</h3>
               <p style={{ margin: 0 }}>
-                Saving drafts, uploading documents, or recording payments will appear here.
+                Saving drafts, uploading documents, or submitting returns will appear here.
               </p>
             </div>
           ) : (

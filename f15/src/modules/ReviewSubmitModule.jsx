@@ -29,7 +29,6 @@ export default function ReviewSubmitModule() {
     agmDetail,
     beneficialOwners = [],
     attachments = [],
-    declaration,
     application,
   } = bundle;
 
@@ -51,7 +50,7 @@ export default function ReviewSubmitModule() {
             </span>
             <div>
               <h3 style={{ margin: 0 }}>Pre-Submission Validation &amp; Readiness</h3>
-              <small>All 9 statutory sections must pass validation before submission</small>
+              <small>All 8 statutory sections must pass validation before submission</small>
             </div>
           </div>
 
@@ -104,8 +103,7 @@ export default function ReviewSubmitModule() {
             <div className="row" style={{ gap: '.5rem' }}>
               <CheckCircle2 size={16} />
               <span>
-                All Form 15 modules are complete and validated. Review the summary below and proceed
-                to submit.
+                All required Form 15 sections are complete and validated. Review the summary below and submit.
               </span>
             </div>
           </div>
@@ -176,13 +174,6 @@ export default function ReviewSubmitModule() {
           <small>{attachments.length} supporting document(s) uploaded to Firebase Storage</small>
         </div>
 
-        <div className="glass reveal">
-          <h3>9. Statutory Declaration</h3>
-          <p style={{ marginBottom: '.4rem' }}>
-            Declarant: {declaration?.declarantName || '—'} ({declaration?.declarantRole || '—'})
-          </p>
-          <small>Date: {declaration?.declarationDate || '—'}</small>
-        </div>
       </div>
 
       <div className="glass reveal">
@@ -221,11 +212,11 @@ export default function ReviewSubmitModule() {
             <button
               type="button"
               className="btn btn-gold"
-              disabled={saving || !readiness.isReady}
+              disabled={saving || !readiness.isReady || Boolean(bundle.submissionRecord)}
               onClick={handleSubmit}
             >
               {saving ? <span className="spinner" /> : <Send size={16} />}
-              Submit Form 15 &amp; Continue to Payment
+              {bundle.submissionRecord ? 'Form 15 Submitted' : 'Submit Form 15 & Continue to Confirmation'}
             </button>
           </div>
         </div>

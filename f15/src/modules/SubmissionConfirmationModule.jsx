@@ -2,10 +2,10 @@ import React from 'react';
 import { CheckCircle2, Download, PlusCircle, Printer } from 'lucide-react';
 import { useForm15 } from '../context/Form15Context';
 import { downloadForm15Pdf } from '../utils/pdfGenerator';
-import { formatCurrency, formatTimestamp } from '../utils/formatters';
+import { formatTimestamp } from '../utils/formatters';
 
 export default function SubmissionConfirmationModule() {
-  const { bundle, prevStep, startNewApplication, goToStep, addFlash } = useForm15();
+  const { bundle, prevStep, startNewApplication, addFlash } = useForm15();
 
   const {
     application,
@@ -15,13 +15,10 @@ export default function SubmissionConfirmationModule() {
     directors = [],
     secretary,
     attachments = [],
-    declaration,
-    payments = [],
     submissionRecord,
   } = bundle;
 
-  const latestPayment = payments[0] || null;
-  const isCompleted = Boolean(submissionRecord && latestPayment);
+  const isCompleted = Boolean(submissionRecord);
 
   const handleDownloadPdf = () => {
     try {
@@ -54,12 +51,12 @@ export default function SubmissionConfirmationModule() {
             </span>
             <div>
               <div className="eyebrow">
-                {isCompleted ? 'Form 15 Filing Recorded' : 'Pending Final Payment / Submission'}
+                {isCompleted ? 'Form 15 Submission Recorded' : 'Submission Not Yet Recorded'}
               </div>
               <h2 style={{ margin: '.2rem 0 0' }}>
                 {isCompleted
                   ? 'Submission Confirmation & Filing Receipt'
-                  : 'Complete Submission & Payment to Finalize'}
+                  : 'Submit the completed return to generate a receipt'}
               </h2>
             </div>
           </div>
@@ -71,13 +68,12 @@ export default function SubmissionConfirmationModule() {
 
         <div className="notice">
           <strong>Filing Scope Statement:</strong> This confirmation certifies that your Form 15
-          Annual Return data, attachments, declaration, and payment record have been saved in this
-          system&apos;s Cloud Firestore database. Official statutory acceptance by a government
-          Registrar of Companies requires an authorized registry API integration or manual lodgment
-          using the generated Form 15 PDF.
+          Annual Return data and attachments have been recorded in this system&apos;s Cloud Firestore
+          database. Official statutory acceptance by a government Registrar of Companies requires
+          an authorized registry API integration or manual lodgment using the generated Form 15 PDF.
         </div>
 
-        <div className="grid g3" style={{ marginTop: '1rem' }}>
+        <div className="grid g2" style={{ marginTop: '1rem' }}>
           <div className="glass-sub">
             <small className="muted">Receipt / Submission ID</small>
             <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--gold)', marginTop: '.25rem' }}>
@@ -90,15 +86,6 @@ export default function SubmissionConfirmationModule() {
               {company?.companyName || '—'}
             </div>
             <small>{company?.registrationNumber || '—'}</small>
-          </div>
-          <div className="glass-sub">
-            <small className="muted">Payment Recorded</small>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--emerald)', marginTop: '.25rem' }}>
-              {latestPayment
-                ? formatCurrency(latestPayment.amount, latestPayment.currency || 'USD')
-                : 'Not Recorded'}
-            </div>
-            <small>{latestPayment?.referenceNumber || '—'}</small>
           </div>
         </div>
 
@@ -117,12 +104,9 @@ export default function SubmissionConfirmationModule() {
                 </small>
               </li>
               <li>
-                <strong>Supporting Documents &amp; Declaration</strong>
+                <strong>Supporting Documents Prepared</strong>
                 <br />
-                <small>
-                  {attachments.length} attachment(s) &middot; Signed by{' '}
-                  {declaration?.declarantName || 'Pending'}
-                </small>
+                <small>{attachments.length} attachment(s) recorded</small>
               </li>
               <li>
                 <strong>Review &amp; Application Record Locked</strong>
@@ -131,17 +115,6 @@ export default function SubmissionConfirmationModule() {
                   {submissionRecord?.submittedAt
                     ? formatTimestamp(submissionRecord.submittedAt)
                     : 'Not yet submitted'}
-                </small>
-              </li>
-              <li>
-                <strong>Payment Reference Recorded</strong>
-                <br />
-                <small>
-                  {latestPayment
-                    ? `${latestPayment.paymentMethod} (${latestPayment.referenceNumber}) on ${formatTimestamp(
-                        latestPayment.paidAt || latestPayment.createdAt
-                      )}`
-                    : 'Pending payment record'}
                 </small>
               </li>
             </ul>
@@ -165,12 +138,6 @@ export default function SubmissionConfirmationModule() {
                     <td>{company?.financialYearEnd || '—'}</td>
                   </tr>
                   <tr>
-                    <th>Declarant</th>
-                    <td>
-                      {declaration?.declarantName || '—'} ({declaration?.declarantRole || '—'})
-                    </td>
-                  </tr>
-                  <tr>
                     <th>Confirmed At</th>
                     <td>
                       {formatTimestamp(
@@ -187,13 +154,8 @@ export default function SubmissionConfirmationModule() {
         <div className="actions between no-print">
           <div className="row" style={{ gap: '.7rem' }}>
             <button type="button" className="btn" onClick={prevStep}>
-              Back to Payment
+              Back to Review &amp; Submit
             </button>
-            {!isCompleted && (
-              <button type="button" className="btn btn-gold" onClick={() => goToStep(10)}>
-                Go to Payment
-              </button>
-            )}
           </div>
 
           <div className="row" style={{ gap: '.7rem' }}>

@@ -53,7 +53,7 @@ export default function Sidebar() {
       </button>
 
       <div className="label">Statutory Sections</div>
-      {FORM15_MODULES.slice(0, 9).map((mod, idx) => {
+      {FORM15_MODULES.slice(0, 8).map((mod, idx) => {
         const isActive = activeView === 'form' && activeStep === idx;
         const isDone = Boolean(moduleCompletionMap[mod.id]);
         return (
@@ -73,9 +73,9 @@ export default function Sidebar() {
         );
       })}
 
-      <div className="label">Filing &amp; Settlement</div>
-      {FORM15_MODULES.slice(9).map((mod, offset) => {
-        const idx = offset + 9;
+      <div className="label">Filing &amp; Review</div>
+      {FORM15_MODULES.slice(8).map((mod, offset) => {
+        const idx = offset + 8;
         const isActive = activeView === 'form' && activeStep === idx;
         const isDone = Boolean(moduleCompletionMap[mod.id]);
         return (

@@ -5,6 +5,7 @@ import { ATTACHMENT_CATEGORIES } from '../constants/formModules';
 import { formatBytes, formatTimestamp } from '../utils/formatters';
 import Modal from '../components/common/Modal';
 import ModuleFooter from '../components/common/ModuleFooter';
+import { validateAttachmentFile, validateAttachmentReadable } from '../utils/validation';
 
 export default function AttachmentsModule() {
   const {
@@ -24,6 +25,7 @@ export default function AttachmentsModule() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [previewItem, setPreviewItem] = useState(null);
+  const [fileError, setFileError] = useState('');
   const fileInputRef = useRef(null);
 
   const attachments = bundle.attachments || [];
@@ -32,14 +34,18 @@ export default function AttachmentsModule() {
     const file = e.target.files?.[0] || null;
     setSelectedFile(file);
     setUploadProgress(0);
+    setFileError(validateAttachmentFile(file));
   };
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!selectedFile) {
-      addFlash('Choose a document file to upload first.', 'error');
+    const validationError = await validateAttachmentReadable(selectedFile);
+    if (validationError) {
+      setFileError(validationError);
+      addFlash(validationError, 'error');
       return;
     }
+    setFileError('');
     setUploading(true);
     setUploadProgress(5);
     try {
@@ -91,14 +97,16 @@ export default function AttachmentsModule() {
           </div>
 
           <div className="field">
-            <label htmlFor="attFile">Select File (PDF, Image, Spreadsheet, DOCX) *</label>
+              <label htmlFor="attFile">Select File (PDF, JPG, or PNG; max 10 MB) *</label>
             <input
               ref={fileInputRef}
               id="attFile"
               type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv"
+              accept=".pdf,.png,.jpg,.jpeg"
               onChange={handleFileSelect}
+              aria-invalid={Boolean(fileError)}
             />
+            {fileError && <p className="err" role="alert">{fileError}</p>}
           </div>
 
           <div className="field field-span-2">
@@ -202,7 +210,7 @@ export default function AttachmentsModule() {
           onPrev={prevStep}
           onSaveDraft={() => saveCurrentDraft('attachments')}
           onContinue={nextStep}
-          continueLabel="Continue to Declaration"
+          continueLabel="Continue to Review & Submit"
         />
       </div>
 

@@ -139,7 +139,6 @@ export function Form15Provider({ children }) {
       const created = await createRecord(COLLECTIONS.APPLICATIONS, {
         referenceNumber,
         status: 'Draft',
-        paymentStatus: 'Unpaid',
         currentStep: activeStep,
         companyName: initialMeta.companyName || '',
         registrationNumber: initialMeta.registrationNumber || '',
@@ -213,6 +212,8 @@ export function Form15Provider({ children }) {
         await syncApplicationMeta(appId, {
           companyName: data.companyName,
           registrationNumber: data.registrationNumber,
+          companyEmail: data.email,
+          companyPhone: data.phone,
           currentStep: goNext ? 1 : 0,
           completedSteps: { 'company-details': true },
         });
@@ -495,7 +496,7 @@ export function Form15Provider({ children }) {
             'beneficial-ownership': Boolean(flag) || bundle.beneficialOwners.length > 0,
           },
         });
-      }, flag ? 'Recorded declaration of no registrable beneficial owners.' : 'Updated beneficial ownership status.'),
+      }, flag ? 'Recorded that there are no reportable beneficial owners.' : 'Updated beneficial ownership status.'),
     [runMutation, ensureApplicationId, syncApplicationMeta, bundle.beneficialOwners.length]
   );
 
@@ -549,35 +550,16 @@ export function Form15Provider({ children }) {
     [runMutation, bundle.attachments, applicationId, syncApplicationMeta]
   );
 
-  // Module 9: Declaration
-  const saveDeclaration = useCallback(
-    async (data, { goNext = false } = {}) =>
-      runMutation(async () => {
-        const appId = await ensureApplicationId();
-        const saved = await upsertRecord(COLLECTIONS.DECLARATIONS, appId, {
-          ...data,
-          applicationId: appId,
-        });
-        setBundle((prev) => ({ ...prev, declaration: saved }));
-        await syncApplicationMeta(appId, {
-          currentStep: goNext ? 9 : 8,
-          completedSteps: { declaration: true },
-        });
-        if (goNext) setActiveStep(9);
-        return saved;
-      }, 'Statutory declaration saved.'),
-    [runMutation, ensureApplicationId, syncApplicationMeta]
-  );
-
-  // Module 10: Review & Submit
+  // Module 9: Review & Submit
   const submitApplication = useCallback(
     async (reviewNotes = '') =>
       runMutation(async () => {
-        const appId = await ensureApplicationId();
-        const { isReady } = evaluateBundleReadiness(bundle);
+        if (bundle.submissionRecord) return bundle.submissionRecord;
+        const { isReady } = evaluateBundleReadiness(bundle, applicationsList);
         if (!isReady) {
           throw new Error('Complete all required Form 15 sections before submitting.');
         }
+        const appId = await ensureApplicationId();
         const submittedAtIso = new Date().toISOString();
         const receiptNumber =
           bundle.submissionRecord?.receiptNumber ||
@@ -593,79 +575,21 @@ export function Form15Provider({ children }) {
           reviewNotes,
           submittedAt: submittedAtIso,
           channel: 'Internal Form 15 Portal Record (No official Registrar API integration)',
-          status: 'Submitted — Pending Payment Record',
+          status: 'Submitted',
         });
 
         setBundle((prev) => ({ ...prev, submissionRecord: subRecord }));
         await syncApplicationMeta(appId, {
-          status: 'Submitted (Pending Payment)',
+          status: 'Completed',
           submissionReceiptNumber: receiptNumber,
           submittedAt: submittedAtIso,
-          currentStep: 10,
-          completedSteps: { 'review-submit': true },
+          currentStep: 9,
+          completedSteps: { 'review-submit': true, 'submission-confirmation': true },
         });
-        setActiveStep(10);
+        setActiveStep(9);
         return subRecord;
-      }, 'Form 15 application validated and locked for payment recording.'),
-    [runMutation, ensureApplicationId, bundle, syncApplicationMeta]
-  );
-
-  // Module 11: Payment
-  const recordPayment = useCallback(
-    async (paymentData) =>
-      runMutation(async () => {
-        const appId = await ensureApplicationId();
-        const paidAtIso = new Date().toISOString();
-        const savedPayment = await createRecord(COLLECTIONS.PAYMENTS, {
-          ...paymentData,
-          applicationId: appId,
-          paidAt: paidAtIso,
-          status: 'Recorded',
-          gatewayNote: 'Manual / local payment reference record (no live payment gateway)',
-        });
-
-        const receiptNumber =
-          bundle.submissionRecord?.receiptNumber ||
-          bundle.application?.submissionReceiptNumber ||
-          generateReferenceCode('F15-REC');
-
-        const updatedSubmission = await upsertRecord(COLLECTIONS.SUBMISSION_RECORDS, appId, {
-          applicationId: appId,
-          receiptNumber,
-          referenceNumber: bundle.application?.referenceNumber || appId,
-          companyName: bundle.company?.companyName || '',
-          registrationNumber: bundle.company?.registrationNumber || '',
-          paymentId: savedPayment.id,
-          paymentReference: savedPayment.referenceNumber,
-          paymentMethod: savedPayment.paymentMethod,
-          amountPaid: Number(savedPayment.amount),
-          currency: savedPayment.currency || 'USD',
-          submittedAt: bundle.submissionRecord?.submittedAt || paidAtIso,
-          confirmedAt: paidAtIso,
-          channel: 'Internal Form 15 Portal Record (No official Registrar API integration)',
-          status: 'Completed & Recorded',
-        });
-
-        setBundle((prev) => ({
-          ...prev,
-          payments: [savedPayment, ...prev.payments],
-          submissionRecord: updatedSubmission,
-        }));
-
-        await syncApplicationMeta(appId, {
-          status: 'Completed',
-          paymentStatus: 'Recorded',
-          submissionReceiptNumber: receiptNumber,
-          currentStep: 11,
-          completedSteps: {
-            payment: true,
-            'submission-confirmation': true,
-          },
-        });
-        setActiveStep(11);
-        return { savedPayment, updatedSubmission };
-      }, 'Payment record saved and Submission Confirmation generated.'),
-    [runMutation, ensureApplicationId, bundle.submissionRecord, bundle.application, bundle.company, syncApplicationMeta]
+      }, 'Form 15 application submitted and confirmation recorded.'),
+    [runMutation, ensureApplicationId, bundle, applicationsList, syncApplicationMeta]
   );
 
   // Delete entire saved application
@@ -706,7 +630,7 @@ export function Form15Provider({ children }) {
     [runMutation, ensureApplicationId, bundle.company, syncApplicationMeta, activeStep]
   );
 
-  const readiness = useMemo(() => evaluateBundleReadiness(bundle), [bundle]);
+  const readiness = useMemo(() => evaluateBundleReadiness(bundle, applicationsList), [bundle, applicationsList]);
 
   const moduleCompletionMap = useMemo(() => {
     const map = {};
@@ -716,12 +640,9 @@ export function Form15Provider({ children }) {
     map['review-submit'] = Boolean(
       bundle.application?.completedSteps?.['review-submit'] || bundle.submissionRecord
     );
-    map.payment = bundle.payments.length > 0;
-    map['submission-confirmation'] = Boolean(
-      bundle.submissionRecord && bundle.payments.length > 0
-    );
+    map['submission-confirmation'] = Boolean(bundle.submissionRecord);
     return map;
-  }, [readiness.checks, bundle.application, bundle.submissionRecord, bundle.payments.length]);
+  }, [readiness.checks, bundle.application, bundle.submissionRecord]);
 
   const completedCount = useMemo(
     () => FORM15_MODULES.filter((m) => moduleCompletionMap[m.id]).length,
@@ -790,9 +711,7 @@ export function Form15Provider({ children }) {
     setBeneficialOwnershipNotApplicable,
     uploadAttachment,
     removeAttachment,
-    saveDeclaration,
     submitApplication,
-    recordPayment,
   };
 
   return <Form15Context.Provider value={value}>{children}</Form15Context.Provider>;

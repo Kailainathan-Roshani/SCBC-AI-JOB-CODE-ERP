@@ -56,32 +56,18 @@ export const FORM15_MODULES = [
     description: 'Upload, preview, and manage supporting statutory documents in Firebase Storage.',
   },
   {
-    id: 'declaration',
-    step: 9,
-    title: 'Declaration',
-    shortTitle: 'Declaration',
-    description: 'Authorized officer attestation of accuracy and statutory compliance.',
-  },
-  {
     id: 'review-submit',
-    step: 10,
+    step: 9,
     title: 'Review & Submit',
     shortTitle: 'Review',
-    description: 'Cross-module validation check and final Form 15 submission lock.',
-  },
-  {
-    id: 'payment',
-    step: 11,
-    title: 'Payment',
-    shortTitle: 'Payment',
-    description: 'Filing fee calculation, payment method selection, and payment receipt recording.',
+    description: 'Cross-module validation check and final Form 15 submission.',
   },
   {
     id: 'submission-confirmation',
-    step: 12,
+    step: 10,
     title: 'Submission Confirmation',
     shortTitle: 'Confirmation',
-    description: 'Recorded filing receipt, official Form 15 PDF generation, and print summary.',
+    description: 'Recorded filing receipt, Form 15 PDF generation, and print summary.',
   },
 ];
 

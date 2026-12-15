@@ -1,14 +1,11 @@
 import React from 'react';
-import { FileText, FolderOpen, LayoutDashboard, PlusCircle, Save, Menu } from 'lucide-react';
+import { FileText, FolderOpen, PlusCircle, Save, Menu } from 'lucide-react';
 import { useForm15 } from '../../context/Form15Context';
 import { FORM15_MODULES } from '../../constants/formModules';
 
 export default function Topbar() {
   const {
-    activeView,
-    openDashboard,
     activeStep,
-    goToStep,
     bundle,
     applicationsList,
     saving,
@@ -35,12 +32,7 @@ export default function Topbar() {
           <Menu size={18} />
         </button>
 
-        <button
-          type="button"
-          className="brand brand-btn"
-          onClick={() => goToStep(0)}
-          title="Go to Company Details"
-        >
+        <div className="brand">
           <span
             className="card-icon"
             style={{ width: 36, height: 36, marginBottom: 0, borderRadius: 10 }}
@@ -51,46 +43,7 @@ export default function Topbar() {
             <strong>FORM 15</strong>
             <small>Annual Return System</small>
           </span>
-        </button>
-
-        <nav className={`nav ${mobileMenuOpen ? 'open' : ''}`} style={{ marginLeft: '.6rem' }}>
-          <button
-            type="button"
-            className={`nav-btn ${activeView === 'dashboard' ? 'active' : ''}`}
-            onClick={openDashboard}
-          >
-            <LayoutDashboard size={15} />
-            Dashboard
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${activeView === 'form' && activeStep === 0 ? 'active' : ''}`}
-            onClick={() => goToStep(0)}
-          >
-            Company Details
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${activeView === 'form' && activeStep === 9 ? 'active' : ''}`}
-            onClick={() => goToStep(9)}
-          >
-            Review &amp; Submit
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${activeView === 'form' && activeStep === 10 ? 'active' : ''}`}
-            onClick={() => goToStep(10)}
-          >
-            Payment
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${activeView === 'form' && activeStep === 11 ? 'active' : ''}`}
-            onClick={() => goToStep(11)}
-          >
-            Confirmation
-          </button>
-        </nav>
+        </div>
 
         <div className="row right" style={{ gap: '.55rem' }}>
           <span className="badge cyan" title={companyLabel}>

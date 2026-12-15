@@ -54,25 +54,19 @@ export default function AuditorAccountingModule() {
 
   const handleAudChange = (field) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setAuditor((prev) => ({ ...prev, [field]: val }));
-    if (auditorErrors[field]) {
-      setAuditorErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
+    const updated = { ...auditor, [field]: val };
+    setAuditor(updated);
+    if (Object.keys(auditorErrors).length) {
+      setAuditorErrors(validateAuditorAccounting(updated, accounting).auditorErrors);
     }
   };
 
   const handleAccChange = (field) => (e) => {
     const val = e.target.value;
-    setAccounting((prev) => ({ ...prev, [field]: val }));
-    if (accountingErrors[field]) {
-      setAccountingErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
+    const updated = { ...accounting, [field]: val };
+    setAccounting(updated);
+    if (Object.keys(accountingErrors).length) {
+      setAccountingErrors(validateAuditorAccounting(auditor, updated).accountingErrors);
     }
   };
 
@@ -197,14 +191,18 @@ export default function AuditorAccountingModule() {
               {auditorErrors.email && <p className="err">{auditorErrors.email}</p>}
             </div>
 
-            <div className="field">
+            <div className={`field ${auditorErrors.phone ? 'has-error' : ''}`}>
               <label htmlFor="audPhone">Auditor Phone</label>
               <input
                 id="audPhone"
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 value={auditor.phone}
                 onChange={handleAudChange('phone')}
+                placeholder="0771234567"
               />
+              {auditorErrors.phone && <p className="err">{auditorErrors.phone}</p>}
             </div>
 
             <div className={`field field-span-2 ${auditorErrors.officeAddress ? 'has-error' : ''}`}>

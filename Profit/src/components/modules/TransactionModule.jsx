@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -21,7 +21,12 @@ import {
 import { deleteDocument, uploadDocument } from '../../services/storageService';
 import { confirmDelete, showError, showSuccess } from '../../utils/alerts';
 import { formatCurrency, formatDate, generateId, getTodayISO, roundMoney } from '../../utils/formatters';
-import { isBlank, validatePositiveNumber } from '../../utils/validators';
+import {
+  isBlank,
+  validateDate,
+  validatePositiveNumber,
+  validateSelection,
+} from '../../utils/validators';
 import DataTable from '../common/DataTable';
 import FileUploadField from '../common/FileUploadField';
 import FormField from '../common/FormField';
@@ -68,6 +73,7 @@ export default function TransactionModule({
   const [errors, setErrors] = useState({});
   const [editingDocId, setEditingDocId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -126,19 +132,16 @@ export default function TransactionModule({
     if (isBlank(formData.title)) {
       nextErrors.title = `${titleFieldLabel} is required.`;
     }
-    if (isBlank(formData.category)) {
-      nextErrors.category = `${categoryFieldLabel} is required.`;
-    }
+    const categoryError = validateSelection(formData.category, categories, categoryFieldLabel);
+    if (categoryError) nextErrors.category = categoryError;
     const amountError = validatePositiveNumber(formData.amount, amountFieldLabel);
     if (amountError) {
       nextErrors.amount = amountError;
     }
-    if (isBlank(formData.paymentMethod)) {
-      nextErrors.paymentMethod = 'Payment Method is required.';
-    }
-    if (isBlank(formData[dateFieldName])) {
-      nextErrors[dateFieldName] = `${dateFieldLabel} is required.`;
-    }
+    const paymentError = validateSelection(formData.paymentMethod, PAYMENT_METHODS, 'Payment Method');
+    if (paymentError) nextErrors.paymentMethod = paymentError;
+    const dateError = validateDate(formData[dateFieldName], dateFieldLabel);
+    if (dateError) nextErrors[dateFieldName] = dateError;
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -150,12 +153,7 @@ export default function TransactionModule({
       attachmentPath: formData.attachmentPath || '',
     };
 
-    if (selectedFile) {
-      if (formData.attachmentPath) {
-        await deleteDocument(formData.attachmentPath);
-      }
-      attachment = await uploadDocument(storageFolder, selectedFile);
-    }
+    if (selectedFile) attachment = await uploadDocument(storageFolder, selectedFile);
 
     return {
       [idFieldName]: formData[idFieldName].trim(),
@@ -172,12 +170,16 @@ export default function TransactionModule({
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (submitLock.current || editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
+    let payload;
+    let recordPersisted = false;
     try {
-      const payload = await buildPayload();
+      payload = await buildPayload();
       await createRecord(collectionName, payload);
+      recordPersisted = true;
       await loadRecords();
       pushNotification(`${entitySingular} Recorded`, `${payload.title} (${payload[idFieldName]})`);
       resetForm();
@@ -186,19 +188,30 @@ export default function TransactionModule({
         `${entitySingular} "${payload.title}" was stored in Cloud Firestore.`
       );
     } catch (err) {
+      if (!recordPersisted && selectedFile && payload?.attachmentPath) {
+        await deleteDocument(payload.attachmentPath);
+      }
       showError(`Save ${entitySingular} Failed`, err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
 
   const handleUpdate = async () => {
-    if (!editingDocId || !validateForm()) return;
+    if (submitLock.current || !editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
+    let payload;
+    let recordPersisted = false;
     try {
-      const payload = await buildPayload();
+      payload = await buildPayload();
       await updateRecord(collectionName, editingDocId, payload);
+      recordPersisted = true;
+      if (selectedFile && formData.attachmentPath) {
+        await deleteDocument(formData.attachmentPath);
+      }
       await loadRecords();
       pushNotification(`${entitySingular} Updated`, `${payload.title} (${payload[idFieldName]})`);
       resetForm();
@@ -207,8 +220,17 @@ export default function TransactionModule({
         `${entitySingular} "${payload.title}" has been updated in Cloud Firestore.`
       );
     } catch (err) {
+      if (
+        !recordPersisted &&
+        selectedFile &&
+        payload?.attachmentPath &&
+        payload.attachmentPath !== formData.attachmentPath
+      ) {
+        await deleteDocument(payload.attachmentPath);
+      }
       showError(`Update ${entitySingular} Failed`, err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
@@ -484,7 +506,7 @@ export default function TransactionModule({
               disabled={submitting || Boolean(editingDocId)}
             >
               <PlusCircle size={17} />
-              Save {entitySingular}
+              {submitting ? `Saving ${entitySingular}...` : `Save ${entitySingular}`}
             </button>
 
             <button
@@ -494,7 +516,7 @@ export default function TransactionModule({
               onClick={handleUpdate}
             >
               <Save size={17} />
-              Update {entitySingular}
+              {submitting ? `Updating ${entitySingular}...` : `Update ${entitySingular}`}
             </button>
 
             <button

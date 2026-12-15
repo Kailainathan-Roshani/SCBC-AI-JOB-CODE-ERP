@@ -11,10 +11,8 @@ import {
   Menu,
   Receipt,
   Search,
-  Settings,
   ShoppingBag,
   TrendingUp,
-  Users,
   X,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
@@ -28,11 +26,13 @@ export const SIDEBAR_NAV_ITEMS = [
   { path: '/purchases', label: 'Purchase Management', icon: Landmark, num: '04', group: 'Transactions' },
   { path: '/profit-loss', label: 'Profit & Loss Calculation', icon: Calculator, num: '05', group: 'Analytics & Statements' },
   { path: '/reports', label: 'Financial Reports', icon: FileSpreadsheet, num: '06', group: 'Analytics & Statements' },
-  { path: '/users', label: 'User Management', icon: Users, num: '07', group: 'Administration' },
-  { path: '/settings', label: 'Settings', icon: Settings, num: '08', group: 'Administration' },
 ];
 
-const GROUPS = ['Overview', 'Transactions', 'Analytics & Statements', 'Administration'];
+const GROUPS = ['Overview', 'Transactions', 'Analytics & Statements'];
+const HEADER_ONLY_ITEMS = [
+  { path: '/users', label: 'User Management' },
+  { path: '/settings', label: 'Settings' },
+];
 
 export default function AppLayout({ children }) {
   const location = useLocation();
@@ -40,12 +40,12 @@ export default function AppLayout({ children }) {
   const { settings, globalSearch, setGlobalSearch, notifications } = useSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const notifRef = useRef(null);
-  const profileRef = useRef(null);
 
   const activeItem =
-    SIDEBAR_NAV_ITEMS.find((item) => location.pathname.startsWith(item.path)) ||
+    [...SIDEBAR_NAV_ITEMS, ...HEADER_ONLY_ITEMS].find((item) =>
+      location.pathname.startsWith(item.path)
+    ) ||
     SIDEBAR_NAV_ITEMS[0];
 
   useEffect(() => {
@@ -57,20 +57,10 @@ export default function AppLayout({ children }) {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
       }
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setProfileOpen(false);
-      }
     }
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
-
-  const initials = (settings.companyName || 'AL')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('');
 
   return (
     <div className="app-root">
@@ -95,8 +85,7 @@ export default function AppLayout({ children }) {
                 )}
               </div>
               <div className="brand-text">
-                <strong>{settings.companyName || 'Aurelia Ledger'}</strong>
-                <small>Profit &amp; Loss Suite</small>
+                <strong>PROFIT &amp; LOSS SUITE</strong>
               </div>
             </div>
 
@@ -130,7 +119,6 @@ export default function AppLayout({ children }) {
                 className="topbar-icon-btn"
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
-                  setProfileOpen(false);
                 }}
                 aria-label="Notifications"
               >
@@ -157,55 +145,6 @@ export default function AppLayout({ children }) {
               )}
             </div>
 
-            <div className="popover-wrapper" ref={profileRef}>
-              <button
-                type="button"
-                className="profile-trigger"
-                onClick={() => {
-                  setProfileOpen((prev) => !prev);
-                  setNotifOpen(false);
-                }}
-                aria-label="Corporate Profile"
-              >
-                <div className="profile-avatar">{initials || 'AL'}</div>
-                <div className="profile-meta">
-                  <div className="profile-name">Corporate Finance</div>
-                  <div className="profile-role">Direct Workspace</div>
-                </div>
-              </button>
-
-              {profileOpen && (
-                <div className="topbar-dropdown" style={{ width: '250px' }}>
-                  <div className="dropdown-header">
-                    <span>{settings.companyName || 'Aurelia Ledger Corp'}</span>
-                  </div>
-                  <div className="dropdown-list">
-                    <div className="dropdown-item">
-                      <div className="dropdown-item-title">Active Currency</div>
-                      <div>{settings.currency || 'USD'}</div>
-                    </div>
-                    <div className="dropdown-item">
-                      <div className="dropdown-item-title">Default Tax Rate</div>
-                      <div>{settings.defaultTaxRate ?? 10}%</div>
-                    </div>
-                    <div className="dropdown-item">
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ width: '100%', justifyContent: 'center' }}
-                        onClick={() => {
-                          setProfileOpen(false);
-                          navigate('/settings');
-                        }}
-                      >
-                        <Settings size={14} />
-                        Open Corporate Settings
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </header>

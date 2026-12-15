@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calculator,
   Database,
@@ -17,6 +17,7 @@ import { showError, showSuccess } from '../utils/alerts';
 import { exportPnLPDF } from '../utils/exportUtils';
 import { formatCurrency, getPeriodRange } from '../utils/formatters';
 import { calculatePnL } from '../utils/pnlCalculator';
+import { validateOptionalDate, validateSelection } from '../utils/validators';
 
 export default function ProfitLossPage() {
   const { settings, pushNotification } = useSettings();
@@ -26,6 +27,8 @@ export default function ProfitLossPage() {
   const [startDate, setStartDate] = useState(initialPeriodRange?.startDate || '');
   const [endDate, setEndDate] = useState(initialPeriodRange?.endDate || '');
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const submitLock = useRef(false);
 
   const [ledgerData, setLedgerData] = useState({
     incomes: [],
@@ -122,15 +125,35 @@ export default function ProfitLossPage() {
     }
   };
 
-  const handleCalculateSubmit = (e) => {
+  const handleCalculateSubmit = async (e) => {
     e.preventDefault();
-    fetchAndCalculate(startDate, endDate, true);
+    if (submitLock.current) return;
+    const nextErrors = {};
+    const periodError = validateSelection(financialPeriod, FINANCIAL_PERIODS, 'Financial Period');
+    const startError = validateOptionalDate(startDate, 'Start Date');
+    const endError = validateOptionalDate(endDate, 'End Date');
+    if (periodError) nextErrors.financialPeriod = periodError;
+    if (startError) nextErrors.startDate = startError;
+    if (endError) nextErrors.endDate = endError;
+    if (startDate && endDate && startDate > endDate) {
+      nextErrors.endDate = 'End Date cannot be earlier than Start Date.';
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    submitLock.current = true;
+    try {
+      await fetchAndCalculate(startDate, endDate, true);
+    } finally {
+      submitLock.current = false;
+    }
   };
 
   const handleReset = () => {
     setFinancialPeriod('all_time');
     setStartDate('');
     setEndDate('');
+    setErrors({});
     const computed = calculatePnL({
       ...ledgerData,
       startDate: '',
@@ -170,8 +193,13 @@ export default function ProfitLossPage() {
               name="financialPeriod"
               type="select"
               value={financialPeriod}
-              onChange={handlePeriodChange}
+              onChange={(e) => {
+                handlePeriodChange(e);
+                setErrors((prev) => ({ ...prev, financialPeriod: '' }));
+              }}
               options={FINANCIAL_PERIODS}
+              required
+              error={errors.financialPeriod}
             />
 
             <FormField
@@ -182,7 +210,9 @@ export default function ProfitLossPage() {
               onChange={(e) => {
                 setFinancialPeriod('custom');
                 setStartDate(e.target.value);
+                setErrors((prev) => ({ ...prev, startDate: '', endDate: '' }));
               }}
+              error={errors.startDate}
             />
 
             <FormField
@@ -193,7 +223,9 @@ export default function ProfitLossPage() {
               onChange={(e) => {
                 setFinancialPeriod('custom');
                 setEndDate(e.target.value);
+                setErrors((prev) => ({ ...prev, endDate: '' }));
               }}
+              error={errors.endDate}
             />
           </div>
 

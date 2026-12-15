@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -25,8 +25,13 @@ import { formatCurrency, formatDate, generateId, getTodayISO } from '../../utils
 import {
   calculateTradeTotals,
   isBlank,
+  validateDate,
+  validateName,
   validateNonNegativeNumber,
+  validateOptionalEmail,
+  validatePhone,
   validatePositiveNumber,
+  validateSelection,
 } from '../../utils/validators';
 import DataTable from '../common/DataTable';
 import FileUploadField from '../common/FileUploadField';
@@ -107,6 +112,7 @@ export default function TradeModule({ mode }) {
   const [errors, setErrors] = useState({});
   const [editingDocId, setEditingDocId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -164,8 +170,14 @@ export default function TradeModule({ mode }) {
 
   const validateForm = () => {
     const nextErrors = {};
-    if (isBlank(formData[partyNameField])) {
-      nextErrors[partyNameField] = `${partyNameLabel} is required.`;
+    const partyNameError = validateName(formData[partyNameField], partyNameLabel);
+    if (partyNameError) nextErrors[partyNameField] = partyNameError;
+    if (!isBlank(formData[partyContactField])) {
+      const contactValue = formData[partyContactField].trim();
+      const contactError = contactValue.includes('@')
+        ? validateOptionalEmail(contactValue)
+        : validatePhone(contactValue, { label: partyContactLabel });
+      if (contactError) nextErrors[partyContactField] = contactError;
     }
     if (isSales && isBlank(formData[refField])) {
       nextErrors[refField] = `${refLabel} is required.`;
@@ -191,15 +203,13 @@ export default function TradeModule({ mode }) {
     const taxError = validateNonNegativeNumber(formData.tax, 'Tax');
     if (taxError) nextErrors.tax = taxError;
 
-    if (isBlank(formData[dateField])) {
-      nextErrors[dateField] = `${dateLabel} is required.`;
-    }
-    if (isBlank(formData.paymentMethod)) {
-      nextErrors.paymentMethod = 'Payment Method is required.';
-    }
-    if (isBlank(formData.paymentStatus)) {
-      nextErrors.paymentStatus = 'Payment Status is required.';
-    }
+    const dateError = validateDate(formData[dateField], dateLabel);
+    if (dateError) nextErrors[dateField] = dateError;
+    const paymentError = validateSelection(formData.paymentMethod, PAYMENT_METHODS, 'Payment Method');
+    if (paymentError) nextErrors.paymentMethod = paymentError;
+    const statusOptions = isSales ? PAYMENT_STATUSES : ['Paid', 'Pending', 'Partial', 'Cancelled'];
+    const statusError = validateSelection(formData.paymentStatus, statusOptions, 'Payment Status');
+    if (statusError) nextErrors.paymentStatus = statusError;
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -212,12 +222,7 @@ export default function TradeModule({ mode }) {
       attachmentPath: formData.attachmentPath || '',
     };
 
-    if (selectedFile) {
-      if (formData.attachmentPath) {
-        await deleteDocument(formData.attachmentPath);
-      }
-      attachment = await uploadDocument(storageFolder, selectedFile);
-    }
+    if (selectedFile) attachment = await uploadDocument(storageFolder, selectedFile);
 
     const payload = {
       [idFieldName]: formData[idFieldName].trim(),
@@ -247,12 +252,16 @@ export default function TradeModule({ mode }) {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (submitLock.current || editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
+    let payload;
+    let recordPersisted = false;
     try {
-      const payload = await buildPayload();
+      payload = await buildPayload();
       await createRecord(collectionName, payload);
+      recordPersisted = true;
       await loadRecords();
       pushNotification(
         `${entitySingular} Recorded`,
@@ -264,19 +273,30 @@ export default function TradeModule({ mode }) {
         `${entitySingular} ${payload[idFieldName]} has been saved to Cloud Firestore.`
       );
     } catch (err) {
+      if (!recordPersisted && selectedFile && payload?.attachmentPath) {
+        await deleteDocument(payload.attachmentPath);
+      }
       showError(`Save ${entitySingular} Failed`, err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
 
   const handleUpdate = async () => {
-    if (!editingDocId || !validateForm()) return;
+    if (submitLock.current || !editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
+    let payload;
+    let recordPersisted = false;
     try {
-      const payload = await buildPayload();
+      payload = await buildPayload();
       await updateRecord(collectionName, editingDocId, payload);
+      recordPersisted = true;
+      if (selectedFile && formData.attachmentPath) {
+        await deleteDocument(formData.attachmentPath);
+      }
       await loadRecords();
       pushNotification(`${entitySingular} Updated`, `${payload[idFieldName]} updated.`);
       resetForm();
@@ -285,8 +305,17 @@ export default function TradeModule({ mode }) {
         `${entitySingular} ${payload[idFieldName]} has been updated.`
       );
     } catch (err) {
+      if (
+        !recordPersisted &&
+        selectedFile &&
+        payload?.attachmentPath &&
+        payload.attachmentPath !== formData.attachmentPath
+      ) {
+        await deleteDocument(payload.attachmentPath);
+      }
       showError(`Update ${entitySingular} Failed`, err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
@@ -526,7 +555,8 @@ export default function TradeModule({ mode }) {
               name={partyContactField}
               value={formData[partyContactField]}
               onChange={handleFieldChange}
-              placeholder="Phone or email"
+              placeholder="07XXXXXXXX or name@domain.com"
+              error={errors[partyContactField]}
             />
 
             <FormField
@@ -700,7 +730,7 @@ export default function TradeModule({ mode }) {
               disabled={submitting || Boolean(editingDocId)}
             >
               <PlusCircle size={17} />
-              Save {entitySingular}
+              {submitting ? `Saving ${entitySingular}...` : `Save ${entitySingular}`}
             </button>
 
             <button
@@ -710,7 +740,7 @@ export default function TradeModule({ mode }) {
               onClick={handleUpdate}
             >
               <Save size={17} />
-              Update {entitySingular}
+              {submitting ? `Updating ${entitySingular}...` : `Update ${entitySingular}`}
             </button>
 
             {isSales && (

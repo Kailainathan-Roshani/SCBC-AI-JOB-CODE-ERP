@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -25,7 +25,14 @@ import {
 } from '../services/firestoreService';
 import { confirmDelete, showError, showSuccess } from '../utils/alerts';
 import { generateId, hashPassword } from '../utils/formatters';
-import { isBlank, validateEmail } from '../utils/validators';
+import {
+  isBlank,
+  validateEmail,
+  validateName,
+  validatePassword,
+  validatePhone,
+  validateSelection,
+} from '../utils/validators';
 
 function getRoleBadgeClass(role) {
   switch (role) {
@@ -73,6 +80,7 @@ export default function UsersPage() {
   const [editingDocId, setEditingDocId] = useState(null);
   const [editingExistingHash, setEditingExistingHash] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -120,10 +128,30 @@ export default function UsersPage() {
 
   const validateForm = () => {
     const nextErrors = {};
-    if (isBlank(formData.fullName)) nextErrors.fullName = 'Full Name is required.';
+    const nameError = validateName(formData.fullName, 'Full Name');
+    if (nameError) nextErrors.fullName = nameError;
 
     const emailErr = validateEmail(formData.email);
     if (emailErr) nextErrors.email = emailErr;
+
+    const phoneErr = validatePhone(formData.phone);
+    if (phoneErr) nextErrors.phone = phoneErr;
+
+    const normalizedEmail = formData.email.trim().toLowerCase();
+    if (
+      users.some(
+        (user) => user.docId !== editingDocId && user.email?.trim().toLowerCase() === normalizedEmail
+      )
+    ) {
+      nextErrors.email = 'This email address is already in use.';
+    }
+    const normalizedPhone = formData.phone.trim();
+    if (
+      normalizedPhone &&
+      users.some((user) => user.docId !== editingDocId && user.phone?.trim() === normalizedPhone)
+    ) {
+      nextErrors.phone = 'This phone number is already in use.';
+    }
 
     if (isBlank(formData.username)) {
       nextErrors.username = 'Username is required.';
@@ -135,19 +163,18 @@ export default function UsersPage() {
     const isChangingPassword = !isBlank(formData.password) || !isBlank(formData.confirmPassword);
 
     if (isCreating || isChangingPassword) {
-      if (isBlank(formData.password)) {
-        nextErrors.password = 'Password is required.';
-      } else if (formData.password.length < 6) {
-        nextErrors.password = 'Password must be at least 6 characters.';
-      }
+      const passwordErr = validatePassword(formData.password);
+      if (passwordErr) nextErrors.password = passwordErr;
 
       if (formData.confirmPassword !== formData.password) {
         nextErrors.confirmPassword = 'Passwords do not match.';
       }
     }
 
-    if (isBlank(formData.role)) nextErrors.role = 'User Role is required.';
-    if (isBlank(formData.accountStatus)) nextErrors.accountStatus = 'Account Status is required.';
+    const roleErr = validateSelection(formData.role, USER_ROLES, 'User Role');
+    if (roleErr) nextErrors.role = roleErr;
+    const statusErr = validateSelection(formData.accountStatus, ACCOUNT_STATUSES, 'Account Status');
+    if (statusErr) nextErrors.accountStatus = statusErr;
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -155,8 +182,9 @@ export default function UsersPage() {
 
   const handleAddUser = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (submitLock.current || editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
     try {
       const passwordHash = await hashPassword(formData.password);
@@ -178,13 +206,15 @@ export default function UsersPage() {
     } catch (err) {
       showError('Add User Failed', err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
 
   const handleUpdateUser = async () => {
-    if (!editingDocId || !validateForm()) return;
+    if (submitLock.current || !editingDocId || !validateForm()) return;
 
+    submitLock.current = true;
     setSubmitting(true);
     try {
       const passwordHash = formData.password
@@ -209,6 +239,7 @@ export default function UsersPage() {
     } catch (err) {
       showError('Update User Failed', err.message);
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
@@ -376,7 +407,7 @@ export default function UsersPage() {
               type="tel"
               value={formData.phone}
               onChange={handleFieldChange}
-              placeholder="+1 (555) 000-0000"
+              placeholder="07XXXXXXXX"
             />
 
             <FormField
@@ -406,7 +437,7 @@ export default function UsersPage() {
               type={showPassword ? 'text' : 'password'}
               value={formData.password}
               onChange={handleFieldChange}
-              placeholder={editingDocId ? 'Leave blank to keep existing password' : 'Minimum 6 characters'}
+              placeholder={editingDocId ? 'Leave blank to keep existing password' : 'Minimum 8 characters'}
               required={!editingDocId}
               error={errors.password}
               rightAddon={
@@ -451,7 +482,7 @@ export default function UsersPage() {
               disabled={submitting || Boolean(editingDocId)}
             >
               <UserPlus size={17} />
-              Add User
+              {submitting ? 'Adding User...' : 'Add User'}
             </button>
 
             <button
@@ -461,7 +492,7 @@ export default function UsersPage() {
               onClick={handleUpdateUser}
             >
               <Save size={17} />
-              Update User
+              {submitting ? 'Updating User...' : 'Update User'}
             </button>
 
             <button

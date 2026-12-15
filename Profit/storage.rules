@@ -1,23 +1,43 @@
+
 rules_version = '2';
 
-// Firebase Storage Rules for Profit / Loss Management System
-// Paste into Firebase Console -> Storage -> Rules -> Publish
 service firebase.storage {
   match /b/{bucket}/o {
+
+    function isValidFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png'];
+    }
+
     match /income-documents/{allPaths=**} {
-      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+      allow read: if true;
+      allow create, update: if isValidFile();
+      allow delete: if true;
     }
+
     match /expense-documents/{allPaths=**} {
-      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+      allow read: if true;
+      allow create, update: if isValidFile();
+      allow delete: if true;
     }
+
     match /sales-documents/{allPaths=**} {
-      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+      allow read: if true;
+      allow create, update: if isValidFile();
+      allow delete: if true;
     }
+
     match /purchase-documents/{allPaths=**} {
-      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+      allow read: if true;
+      allow create, update: if isValidFile();
+      allow delete: if true;
     }
+
     match /company-branding/{allPaths=**} {
-      allow read, write: if request.resource == null || request.resource.size < 10 * 1024 * 1024;
+      allow read: if true;
+      allow create, update: if isValidFile();
+      allow delete: if true;
     }
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
   FileSpreadsheet,
@@ -19,6 +19,7 @@ import { showError, showSuccess } from '../utils/alerts';
 import { exportReportExcel, exportReportPDF } from '../utils/exportUtils';
 import { formatCurrency, formatDate, roundMoney } from '../utils/formatters';
 import { calculatePnL, isWithinDateRange } from '../utils/pnlCalculator';
+import { validateOptionalDate, validateSelection } from '../utils/validators';
 
 const REPORT_TYPES = [
   'Income Report',
@@ -37,6 +38,8 @@ export default function ReportsPage() {
   const [category, setCategory] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const submitLock = useRef(false);
 
   const [datasets, setDatasets] = useState({
     incomes: [],
@@ -70,7 +73,7 @@ export default function ReportsPage() {
   const fetchDatasets = useCallback(async (notify = false) => {
     if (!isFirebaseConfigured) {
       setDatasets({ incomes: [], expenses: [], sales: [], purchases: [] });
-      return;
+      return true;
     }
     setLoading(true);
     try {
@@ -84,8 +87,10 @@ export default function ReportsPage() {
       if (notify) {
         showSuccess('Report Generated', 'Report compiled from live Cloud Firestore records.');
       }
+      return true;
     } catch (err) {
       showError('Report Generation Failed', err.message);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -97,13 +102,34 @@ export default function ReportsPage() {
 
   const handleGenerate = async (e) => {
     e.preventDefault();
+    if (submitLock.current) return;
+    const nextErrors = {};
+    const reportTypeError = validateSelection(reportType, REPORT_TYPES, 'Report Type');
+    const startError = validateOptionalDate(startDate, 'Start Date');
+    const endError = validateOptionalDate(endDate, 'End Date');
+    if (reportTypeError) nextErrors.reportType = reportTypeError;
+    if (startError) nextErrors.startDate = startError;
+    if (endError) nextErrors.endDate = endError;
     if (startDate && endDate && startDate > endDate) {
-      showError('Invalid Date Range', 'Start Date cannot be later than End Date.');
-      return;
+      nextErrors.endDate = 'End Date cannot be earlier than Start Date.';
     }
-    setGeneratedConfig({ reportType, startDate, endDate, category });
-    await fetchDatasets(true);
-    pushNotification('Financial Report Generated', `${reportType} ready for review/export.`);
+    if (category) {
+      const categoryError = validateSelection(category, categoryOptions, 'Category');
+      if (categoryError) nextErrors.category = categoryError;
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    submitLock.current = true;
+    try {
+      const loaded = await fetchDatasets(true);
+      if (loaded) {
+        setGeneratedConfig({ reportType, startDate, endDate, category });
+        pushNotification('Financial Report Generated', `${reportType} ready for review/export.`);
+      }
+    } finally {
+      submitLock.current = false;
+    }
   };
 
   const reportPayload = useMemo(() => {
@@ -416,9 +442,11 @@ export default function ReportsPage() {
               onChange={(e) => {
                 setReportType(e.target.value);
                 setCategory('');
+                setErrors((prev) => ({ ...prev, reportType: '', category: '' }));
               }}
               options={REPORT_TYPES}
               required
+              error={errors.reportType}
             />
 
             <FormField
@@ -426,7 +454,11 @@ export default function ReportsPage() {
               name="startDate"
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setErrors((prev) => ({ ...prev, startDate: '', endDate: '' }));
+              }}
+              error={errors.startDate}
             />
 
             <FormField
@@ -434,7 +466,11 @@ export default function ReportsPage() {
               name="endDate"
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setErrors((prev) => ({ ...prev, endDate: '' }));
+              }}
+              error={errors.endDate}
             />
 
             <FormField
@@ -446,10 +482,14 @@ export default function ReportsPage() {
               name="category"
               type="select"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setErrors((prev) => ({ ...prev, category: '' }));
+              }}
               options={categoryOptions}
               disabled={reportType === 'Profit & Loss Statement'}
               placeholder="All Categories"
+              error={errors.category}
             />
           </div>
 

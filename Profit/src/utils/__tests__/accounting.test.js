@@ -3,9 +3,18 @@ import { buildMonthlySeries, buildRecentTransactions } from '../dashboardMetrics
 import { calculatePnL, isWithinDateRange } from '../pnlCalculator';
 import {
   calculateTradeTotals,
+  validateAddress,
+  validateCompanyName,
+  validateDate,
   validateEmail,
+  validateName,
+  validateNic,
   validateNonNegativeNumber,
+  validatePassword,
+  validatePhone,
+  validatePostalCode,
   validatePositiveNumber,
+  validateSelection,
 } from '../validators';
 import { getPeriodRange, roundMoney } from '../formatters';
 
@@ -110,5 +119,44 @@ describe('Financial & Accounting Calculations', () => {
     expect(recent).toHaveLength(2);
     expect(recent[0].recordId).toBe('EXP-1');
     expect(recent[1].recordId).toBe('INC-1');
+  });
+});
+
+describe('Form input validation', () => {
+  it('accepts only the two supported Sri Lankan NIC formats and phone format', () => {
+    expect(validateNic('200012345678')).toBeNull();
+    expect(validateNic('123456789V')).toBeNull();
+    expect(validateNic('123456789x')).toBeNull();
+    expect(validateNic('123 456 789V')).toContain('12 digits or 9 digits');
+    expect(validatePhone('0712345678')).toBeNull();
+    expect(validatePhone('+94712345678')).toContain('exactly 10 digits');
+    expect(validatePhone('0612345678')).toContain('start with 07');
+  });
+
+  it('validates emails, English/Tamil names, company names, and addresses', () => {
+    expect(validateEmail('person@example.co.uk')).toBeNull();
+    expect(validateEmail('person @example.com')).toContain('valid email');
+    expect(validateName('Nimal Perera')).toBeNull();
+    expect(validateName('தமிழ் பெயர்')).toBeNull();
+    expect(validateName('Nimal2')).toContain('English or Tamil letters');
+    expect(validateName(' Nimal')).toContain('English or Tamil letters');
+    expect(validateCompanyName('Aurelia & Sons Ltd.')).toBeNull();
+    expect(validateCompanyName('Aurelia@Ltd')).toContain('unsupported characters');
+    expect(validateAddress('12 Main Street, Colombo.')).toBeNull();
+    expect(validateAddress('AB')).toContain('at least 5 characters');
+    expect(validateAddress('Main St <script>')).toContain('basic punctuation');
+  });
+
+  it('checks actual dates, postal codes, passwords, and dropdown values', () => {
+    expect(validateDate('2024-02-29')).toBeNull();
+    expect(validateDate('2025-02-29')).toContain('valid date');
+    expect(validatePostalCode('00100')).toBeNull();
+    expect(validatePostalCode('1000A')).toContain('exactly 5 digits');
+    expect(validatePassword('StrongPass1!')).toBeNull();
+    expect(validatePassword('weak1!')).toContain('at least 8 characters');
+    expect(validatePassword('lowercase1!')).toContain('uppercase letter');
+    expect(validatePassword('NoSpecial123')).toContain('special character');
+    expect(validateSelection('Cash', ['Cash', 'Bank'], 'Payment Method')).toBeNull();
+    expect(validateSelection('Select...', ['Cash', 'Bank'], 'Payment Method')).toContain('valid');
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Database, RotateCcw, Save, Settings } from 'lucide-react';
 import FileUploadField from '../components/common/FileUploadField';
 import FormField from '../components/common/FormField';
@@ -8,7 +8,14 @@ import { useSettings } from '../context/SettingsContext';
 import { firebaseConfig, isFirebaseConfigured } from '../firebase/config';
 import { deleteDocument, uploadDocument } from '../services/storageService';
 import { confirmAction, showError, showSuccess } from '../utils/alerts';
-import { isBlank, validateEmail, validateNonNegativeNumber } from '../utils/validators';
+import {
+  validateAddress,
+  validateCompanyName,
+  validateOptionalEmail,
+  validateNonNegativeNumber,
+  validatePhone,
+  validateSelection,
+} from '../utils/validators';
 
 const MONTHS = [
   { value: 1, label: 'January' },
@@ -31,6 +38,7 @@ export default function SettingsPage() {
   const [logoFile, setLogoFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const submitLock = useRef(false);
 
   useEffect(() => {
     setFormData(settings);
@@ -46,11 +54,20 @@ export default function SettingsPage() {
 
   const validate = () => {
     const nextErrors = {};
-    if (isBlank(formData.companyName)) nextErrors.companyName = 'Company Name is required.';
-    if (formData.companyEmail) {
-      const emailErr = validateEmail(formData.companyEmail);
-      if (emailErr) nextErrors.companyEmail = emailErr;
-    }
+    const companyNameErr = validateCompanyName(formData.companyName);
+    if (companyNameErr) nextErrors.companyName = companyNameErr;
+    const emailErr = validateOptionalEmail(formData.companyEmail);
+    if (emailErr) nextErrors.companyEmail = emailErr;
+    const phoneErr = validatePhone(formData.companyPhone);
+    if (phoneErr) nextErrors.companyPhone = phoneErr;
+    const addressErr = validateAddress(formData.companyAddress, 'Corporate Headquarters Address');
+    if (addressErr) nextErrors.companyAddress = addressErr;
+
+    const currencyErr = validateSelection(formData.currency, Object.keys(CURRENCY_CONFIG), 'Base Currency');
+    if (currencyErr) nextErrors.currency = currencyErr;
+    const fiscalMonthErr = validateSelection(formData.fiscalStartMonth, MONTHS, 'Fiscal Year Start Month');
+    if (fiscalMonthErr) nextErrors.fiscalStartMonth = fiscalMonthErr;
+
     const taxErr = validateNonNegativeNumber(formData.defaultTaxRate, 'Default Tax Rate');
     if (taxErr) nextErrors.defaultTaxRate = taxErr;
     setErrors(nextErrors);
@@ -59,9 +76,13 @@ export default function SettingsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (submitLock.current || !validate()) return;
 
+    submitLock.current = true;
     setSaving(true);
+    let uploadedLogoPath = '';
+    const previousLogoPath = formData.logoPath;
+    let settingsPersisted = false;
     try {
       let logoData = {
         logoUrl: formData.logoUrl || '',
@@ -69,10 +90,8 @@ export default function SettingsPage() {
       };
 
       if (logoFile) {
-        if (formData.logoPath) {
-          await deleteDocument(formData.logoPath);
-        }
         const uploaded = await uploadDocument('company-branding', logoFile);
+        uploadedLogoPath = uploaded.attachmentPath;
         logoData = {
           logoUrl: uploaded.attachmentUrl,
           logoPath: uploaded.attachmentPath,
@@ -86,11 +105,15 @@ export default function SettingsPage() {
         ...logoData,
       };
       await updateSettings(payload);
+      settingsPersisted = true;
+      if (logoFile && previousLogoPath) await deleteDocument(previousLogoPath);
       setLogoFile(null);
       await showSuccess('Settings Saved', 'Corporate configuration has been persisted in Cloud Firestore.');
     } catch (err) {
+      if (uploadedLogoPath && !settingsPersisted) await deleteDocument(uploadedLogoPath);
       showError('Save Settings Failed', err.message);
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   };
@@ -166,7 +189,7 @@ export default function SettingsPage() {
               name="companyPhone"
               value={formData.companyPhone}
               onChange={handleFieldChange}
-              placeholder="+1 (555) 123-4567"
+              placeholder="07XXXXXXXX"
             />
 
             <FormField
@@ -176,6 +199,8 @@ export default function SettingsPage() {
               value={formData.currency}
               onChange={handleFieldChange}
               options={Object.keys(CURRENCY_CONFIG)}
+              required
+              error={errors.currency}
             />
 
             <FormField
@@ -196,6 +221,8 @@ export default function SettingsPage() {
               value={formData.fiscalStartMonth}
               onChange={handleFieldChange}
               options={MONTHS}
+              required
+              error={errors.fiscalStartMonth}
             />
 
             <FileUploadField
@@ -208,7 +235,7 @@ export default function SettingsPage() {
               onClearExisting={() =>
                 setFormData((prev) => ({ ...prev, logoUrl: '', logoPath: '' }))
               }
-              accept=".png,.jpg,.jpeg,.webp"
+              accept=".png,.jpg,.jpeg"
             />
 
             <FormField
@@ -255,6 +282,8 @@ export default function SettingsPage() {
               value={formData.companyAddress}
               onChange={handleFieldChange}
               placeholder="Street address, suite, city, country"
+              required
+              error={errors.companyAddress}
               className="col-span-full"
             />
           </div>

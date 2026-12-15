@@ -4,15 +4,10 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
-  Calculator,
   Database,
-  FileSpreadsheet,
   Landmark,
   PieChart as PieChartIcon,
   PlusCircle,
-  Receipt,
-  RefreshCw,
-  RotateCcw,
   ShoppingBag,
   TrendingDown,
   TrendingUp,
@@ -34,13 +29,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { FINANCIAL_PERIODS } from '../constants/options';
 import { useSettings } from '../context/SettingsContext';
 import { isFirebaseConfigured } from '../firebase/config';
 import { COLLECTIONS, getAllRecords } from '../services/firestoreService';
 import '../styles/dashboard.css';
 import { buildMonthlySeries, buildRecentTransactions } from '../utils/dashboardMetrics';
-import { formatCurrency, formatDate, getPeriodRange } from '../utils/formatters';
+import { formatCurrency, formatDate } from '../utils/formatters';
 import { calculatePnL } from '../utils/pnlCalculator';
 
 const CATEGORY_COLORS = [
@@ -104,11 +98,6 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { settings, globalSearch } = useSettings();
   const currency = settings.currency || 'USD';
-
-  const [period, setPeriod] = useState('all_time');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [appliedRange, setAppliedRange] = useState({ startDate: '', endDate: '' });
 
   const [ledger, setLedger] = useState({
     incomes: [],
@@ -175,66 +164,24 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const handlePeriodChange = (e) => {
-    const nextPeriod = e.target.value;
-    setPeriod(nextPeriod);
-    if (nextPeriod === 'custom') return;
-    const range = getPeriodRange(nextPeriod, settings.fiscalStartMonth);
-    if (range) {
-      setStartDate(range.startDate);
-      setEndDate(range.endDate);
-      setAppliedRange({ startDate: range.startDate, endDate: range.endDate });
-    }
-  };
-
-  const handleApplyFilter = (e) => {
-    e.preventDefault();
-    if (startDate && endDate && startDate > endDate) {
-      setError('Start Date cannot be later than End Date.');
-      return;
-    }
-    setError('');
-    setAppliedRange({ startDate, endDate });
-  };
-
-  const handleResetFilters = () => {
-    setPeriod('all_time');
-    setStartDate('');
-    setEndDate('');
-    setError('');
-    setAppliedRange({ startDate: '', endDate: '' });
-  };
-
   const pnl = useMemo(
-    () =>
-      calculatePnL({
-        ...ledger,
-        startDate: appliedRange.startDate,
-        endDate: appliedRange.endDate,
-      }),
-    [ledger, appliedRange]
+    () => calculatePnL(ledger),
+    [ledger]
   );
 
   const monthlySeries = useMemo(
-    () =>
-      buildMonthlySeries({
-        ...ledger,
-        startDate: appliedRange.startDate,
-        endDate: appliedRange.endDate,
-      }),
-    [ledger, appliedRange]
+    () => buildMonthlySeries(ledger),
+    [ledger]
   );
 
   const recentTransactions = useMemo(
     () =>
       buildRecentTransactions({
         ...ledger,
-        startDate: appliedRange.startDate,
-        endDate: appliedRange.endDate,
         search: globalSearch,
         limit: 10,
       }),
-    [ledger, appliedRange, globalSearch]
+    [ledger, globalSearch]
   );
 
   const totalRecordCount =
@@ -245,129 +192,6 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-page reveal">
-      {/* Period Filter & Header Bar */}
-      <div className="glass dashboard-hero-bar">
-        <div>
-          <h2 className="dashboard-hero-title">Executive Financial Overview</h2>
-          <p className="dashboard-hero-subtitle">
-            Live Cloud Firestore telemetry across Income, Sales, Purchases (COGS), and Expenses.
-          </p>
-        </div>
-
-        <form className="dashboard-filter-form" onSubmit={handleApplyFilter}>
-          <div className="dashboard-filter-item">
-            <label htmlFor="dash-period">Financial Period</label>
-            <select id="dash-period" value={period} onChange={handlePeriodChange}>
-              {FINANCIAL_PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="dashboard-filter-item">
-            <label htmlFor="dash-start">Start Date</label>
-            <input
-              id="dash-start"
-              type="date"
-              value={startDate}
-              onChange={(e) => {
-                setPeriod('custom');
-                setStartDate(e.target.value);
-              }}
-            />
-          </div>
-
-          <div className="dashboard-filter-item">
-            <label htmlFor="dash-end">End Date</label>
-            <input
-              id="dash-end"
-              type="date"
-              value={endDate}
-              onChange={(e) => {
-                setPeriod('custom');
-                setEndDate(e.target.value);
-              }}
-            />
-          </div>
-
-          <button type="submit" className="btn btn-gold btn-sm">
-            Apply Filter
-          </button>
-
-          <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
-            <RotateCcw size={14} />
-            Reset
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={fetchAllLedgerData}
-            disabled={loading}
-          >
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-        </form>
-      </div>
-
-      {/* Quick Action Buttons */}
-      <div className="glass dashboard-actions-strip">
-        <span className="dashboard-actions-label">Quick Actions</span>
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-gold btn-sm"
-            onClick={() => navigate('/income')}
-          >
-            <PlusCircle size={15} />
-            Add Income
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() => navigate('/expenses')}
-          >
-            <Receipt size={15} />
-            Add Expense
-          </button>
-          <button
-            type="button"
-            className="btn btn-green btn-sm"
-            onClick={() => navigate('/sales')}
-          >
-            <ShoppingBag size={15} />
-            Record Sale
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => navigate('/purchases')}
-          >
-            <Landmark size={15} />
-            Record Purchase
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => navigate('/profit-loss')}
-          >
-            <Calculator size={15} />
-            P&amp;L Statement
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => navigate('/reports')}
-          >
-            <FileSpreadsheet size={15} />
-            Reports
-          </button>
-        </div>
-      </div>
-
       {/* Error State */}
       {error && (
         <div className="notice row between" role="alert">

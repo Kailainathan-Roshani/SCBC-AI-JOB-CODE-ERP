@@ -10,7 +10,7 @@ export default function FileUploadField({
   existingName = '',
   onFileSelect,
   onClearExisting,
-  accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.csv',
+  accept = '.pdf,.png,.jpg,.jpeg',
   className = '',
 }) {
   const inputRef = useRef(null);

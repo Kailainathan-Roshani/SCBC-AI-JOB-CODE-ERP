@@ -14,7 +14,6 @@ import {
   FolderArchive,
   BarChart3,
   Bell,
-  Settings,
   X,
 } from 'lucide-react';
 import './Sidebar.css';
@@ -55,7 +54,6 @@ const NAV_GROUPS = [
     items: [
       { label: 'Reports', to: '/reports', icon: BarChart3 },
       { label: 'Notifications', to: '/notifications', icon: Bell, showUnread: true },
-      { label: 'Settings', to: '/settings', icon: Settings },
     ],
   },
 ];

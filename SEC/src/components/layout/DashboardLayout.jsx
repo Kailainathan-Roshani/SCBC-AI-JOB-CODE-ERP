@@ -25,7 +25,6 @@ const ROUTE_TITLES = {
   '/documents': 'Document Management',
   '/reports': 'Reports & Analytics',
   '/notifications': 'Notifications & Reminders',
-  '/settings': 'Settings',
 };
 
 export function DashboardLayout() {
@@ -113,12 +112,12 @@ export function DashboardLayout() {
               onMarkAllRead={() => markAllNotificationsAsRead(notifications)}
             />
 
-            <Link to="/settings" className="topbar-org-pill" title="System Settings">
+            <div className="topbar-org-pill">
               <Settings size={16} className="gold-text" />
               <span className="topbar-org-name">
                 {settings.organizationName || 'SEC Workspace'}
               </span>
-            </Link>
+            </div>
           </div>
         </header>
 

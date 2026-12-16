@@ -17,7 +17,6 @@ import { ActionItemsPage } from './pages/ActionItems/ActionItemsPage';
 import { DocumentsPage } from './pages/Documents/DocumentsPage';
 import { ReportsPage } from './pages/Reports/ReportsPage';
 import { NotificationsPage } from './pages/Notifications/NotificationsPage';
-import { SettingsPage } from './pages/Settings/SettingsPage';
 
 export default function App() {
   return (
@@ -40,7 +39,6 @@ export default function App() {
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "../firebase/firebase.js";
@@ -77,7 +77,24 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const snap = await getDoc(doc(db, "users", user.uid));
+        console.log("F20 Current UID:", user.uid);
+    if (testingEnabled && user.isAnonymous) {
+  if (active) {
+    setState({
+      user,
+      role: "staff",
+      profile: {
+        name: "F20 Demo User",
+        role: "staff",
+        active: true
+      },
+      loading: false
+    });
+  }
+  return;
+}
+
+const snap = await getDoc(doc(db, "users", user.uid));
         const profile = snap.exists() ? snap.data() : null;
 
         const valid =

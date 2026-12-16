@@ -1,8 +1,14 @@
 // F20 Module Constants — strictly derived from the F20 Internal Operational Workflow SOP.
 export const MODULE_CODE = 'F20';
 export const F20_BASE = '/f20';
+export const DEMO_MODE =
+  import.meta.env.VITE_F20_SHARED_TESTING === 'true';
+
 export const COLLECTION = 'f20_applications';
+
 export const ACTIVITY_COLLECTION = 'f20_activity';
+
+export const COUNTER_COLLECTION = 'counters';
 
 export const ROLES = Object.freeze({
   STAFF: 'staff',

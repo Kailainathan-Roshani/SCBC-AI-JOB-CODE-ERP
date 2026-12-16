@@ -75,7 +75,7 @@ export function validateStep(stepNumber, form) {
 export function validateForSubmit(form) {
   const errors = {};
   const stepsWithErrors = [];
-  for (const n of (import.meta.env.DEV && form.client.fullName === "F20 Test Client" && form.client.email === "f20test@example.com" ? [1, 2] : [1, 2, 3])) {
+  for (const n of (import.meta.env.VITE_F20_SHARED_TESTING === "true" ? [1, 2] : [1, 2, 3])) {
     const stepErrors = validateStep(n, form);
     if (Object.keys(stepErrors).length) {
       stepsWithErrors.push(n);

@@ -16,7 +16,7 @@ export default function useF20Applications(user) {
           error:
             err.code === "permission-denied"
               ? "You do not have permission to view F20 applications."
-              : "Could not load F20 applications.",
+              : (err.code + ": " + err.message),
         }),
     );
   }, [user?.uid, user?.role]); // eslint-disable-line react-hooks/exhaustive-deps

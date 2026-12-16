@@ -4,7 +4,7 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytesResumable } from 'firebase/storage';
 import { db, storage } from '../firebase/firebase.js';
-import { ACTIVITY_COLLECTION, COLLECTION, ROLES, STATUS } from '../constants/f20Constants.js';
+import { ACTIVITY_COLLECTION, COLLECTION, DEMO_MODE, ROLES, STATUS } from '../constants/f20Constants.js';
 import { toPayload } from '../utils/formModel.js';
 import { clean } from '../utils/objectPath.js';
 import { validateFile, validateForSubmit } from '../utils/validation.js';
@@ -86,7 +86,7 @@ export async function getApplication(id) {
 export function subscribeApplications(user, onData, onError) {
   
   const base = collection(db, COLLECTION);
-  const q = user.role === ROLES.ADMIN
+  const q = DEMO_MODE ? query(base, where('demo', '==', true), orderBy('createdAt', 'desc')) : user.role === ROLES.ADMIN
     ? query(base, orderBy('createdAt', 'desc'))
     : query(base, where('createdBy', '==', user.uid), orderBy('createdAt', 'desc'));
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
@@ -123,6 +123,7 @@ export async function createApplication(id, user, form) {
   const batch = writeBatch(db);
   batch.set(appRef(id), {
     ...clean(toPayload(form)),
+    ...(DEMO_MODE ? { demo: true } : {}),
     refNo,
     status: STATUS.DRAFT,
     createdBy: user.uid,

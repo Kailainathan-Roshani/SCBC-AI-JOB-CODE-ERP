@@ -8,7 +8,6 @@ import F20Details from './pages/F20Details.jsx';
 import F20Documents from './pages/F20Documents.jsx';
 import F20Form from './pages/F20Form.jsx';
 import F20Reports from './pages/F20Reports.jsx';
-import F20Settings from './pages/F20Settings.jsx';
 
 const both = [ROLES.STAFF, ROLES.ADMIN];
 
@@ -25,8 +24,8 @@ export function F20Routes() {
       <Route path="documents" element={<RoleGuard roles={both}><F20Documents /></RoleGuard>} />
       <Route path="activity" element={<RoleGuard roles={both}><F20Activity /></RoleGuard>} />
       <Route path="reports" element={<RoleGuard roles={both}><F20Reports /></RoleGuard>} />
-      <Route path="settings" element={<RoleGuard roles={both}><F20Settings /></RoleGuard>} />
       <Route path="new" element={<RoleGuard roles={[ROLES.STAFF]}><F20Form /></RoleGuard>} />
+      <Route path="settings" element={<Navigate to={F20_BASE} replace />} />
       <Route path=":id/edit" element={<RoleGuard roles={[ROLES.STAFF]}><F20Form /></RoleGuard>} />
       <Route path=":id" element={<RoleGuard roles={both}><F20Details /></RoleGuard>} />
       <Route path="*" element={<Navigate to={F20_BASE} replace />} />
@@ -51,5 +50,4 @@ export const f20SubNavItems = [
   { label: 'Document Management', path: `${F20_BASE}/documents`, roles: both },
   { label: 'Activity History', path: `${F20_BASE}/activity`, roles: both },
   { label: 'Reports', path: `${F20_BASE}/reports`, roles: both },
-  { label: 'Settings', path: `${F20_BASE}/settings`, roles: both },
 ];

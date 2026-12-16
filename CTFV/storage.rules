@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthorized() {
+      return request.auth != null;
+    }
+
+    function isAllowedFileType() {
+      return request.resource.contentType.matches('application/pdf')
+        || request.resource.contentType.matches('image/.*')
+        || request.resource.contentType.matches('text/csv')
+        || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        || request.resource.contentType.matches('application/vnd.ms-excel');
+    }
+
+    match /ctfv/{category}/{companyId}/{fileName} {
+      allow read: if isAuthorized();
+      allow write: if isAuthorized()
+        && request.resource.size <= 15 * 1024 * 1024
+        && isAllowedFileType();
+      allow delete: if isAuthorized();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

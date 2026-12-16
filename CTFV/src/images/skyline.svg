@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="skyFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111827" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0B0F19" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <path d="M0,280 L0,210 L35,210 L35,165 L70,165 L70,220 L105,220 L105,130 L145,130 L145,95 L165,95 L165,130 L190,130 L190,195 L230,195 L230,145 L280,145 L280,215 L320,215 L320,108 L372,108 L372,175 L410,175 L410,150 L450,150 L450,225 L495,225 L495,84 L525,64 L555,84 L555,190 L600,190 L600,140 L650,140 L650,210 L690,210 L690,118 L740,118 L740,168 L780,168 L780,200 L820,200 L820,122 L875,122 L875,180 L915,180 L915,92 L960,92 L960,195 L1005,195 L1005,148 L1055,148 L1055,212 L1095,212 L1095,128 L1145,128 L1145,185 L1200,185 L1200,280 Z"
+        fill="url(#skyFade)" stroke="rgba(148,163,184,0.12)" stroke-width="1.2"/>
+</svg>

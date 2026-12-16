@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Authorized-user model: requires an authenticated Firebase session (e.g., Firebase Auth / App Check / custom claims).
+    // Never allow unauthenticated public writes.
+    function isAuthorized() {
+      return request.auth != null;
+    }
+
+    function hasValidTimestamp() {
+      return request.resource.data.updatedAt is timestamp;
+    }
+
+    match /companies/{companyId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.companyName is string
+        && request.resource.data.companyName.size() > 0
+        && request.resource.data.registrationNumber is string
+        && request.resource.data.registrationNumber.size() > 0;
+      allow delete: if isAuthorized();
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.clientName is string
+        && request.resource.data.clientName.size() > 0;
+      allow delete: if isAuthorized();
+    }
+
+    match /vatRegistrations/{regId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.vatNumber is string
+        && request.resource.data.vatNumber.size() > 0
+        && request.resource.data.companyId is string;
+      allow delete: if isAuthorized();
+    }
+
+    match /sales/{saleId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.invoiceNumber is string
+        && request.resource.data.taxableAmount is number
+        && request.resource.data.taxableAmount >= 0
+        && request.resource.data.vatAmount is number
+        && request.resource.data.vatAmount >= 0
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount >= 0;
+      allow delete: if isAuthorized();
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.invoiceNumber is string
+        && request.resource.data.taxableAmount is number
+        && request.resource.data.taxableAmount >= 0
+        && request.resource.data.vatAmount is number
+        && request.resource.data.vatAmount >= 0
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount >= 0;
+      allow delete: if isAuthorized();
+    }
+
+    match /vatCalculations/{calcId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.companyId is string
+        && request.resource.data.period is string
+        && request.resource.data.outputVat is number
+        && request.resource.data.eligibleInputVat is number
+        && request.resource.data.vatPayable is number;
+      allow delete: if isAuthorized();
+    }
+
+    match /vatReturns/{returnId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.companyId is string
+        && request.resource.data.vatPeriod is string
+        && request.resource.data.vatPayable is number;
+      allow delete: if isAuthorized();
+    }
+
+    match /vatPayments/{paymentId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.referenceNumber is string
+        && request.resource.data.amountPaid is number
+        && request.resource.data.amountPaid >= 0;
+      allow delete: if isAuthorized();
+    }
+
+    match /documents/{docId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized()
+        && hasValidTimestamp()
+        && request.resource.data.fileName is string
+        && request.resource.data.storagePath is string;
+      allow delete: if isAuthorized();
+    }
+
+    match /vatSettings/{settingId} {
+      allow read: if isAuthorized();
+      allow create, update: if isAuthorized() && hasValidTimestamp();
+      allow delete: if isAuthorized();
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

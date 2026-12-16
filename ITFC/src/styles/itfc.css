@@ -703,3 +703,237 @@ a:hover {
     border-color: #cbd5e1 !important;
   }
 }
+
+/* SCBC Unified Dashboard UI */
+
+@media screen {
+
+  :root {
+    --scbc-bg: #0B0F19;
+    --scbc-panel: #111827;
+    --scbc-panel-secondary: #151D2B;
+    --scbc-gold: #EAB308;
+    --scbc-text: #FFFFFF;
+    --scbc-sidebar-width: 260px;
+  }
+
+  .scbc-shell {
+    background: #0B0F19;
+  }
+
+  .scbc-main {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(11,15,25,.88),
+        rgba(11,15,25,.95)
+      ),
+      url('/city-skyline.svg');
+
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-attachment: fixed;
+  }
+
+  .scbc-sidebar {
+    background: #0B0F19;
+    border-right: 1px solid rgba(148,163,184,.14);
+  }
+
+  .scbc-sidebar-brand {
+    min-height: 85px;
+    padding: 20px;
+  }
+
+  .scbc-brand-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .scbc-sidebar-nav {
+    padding: 18px 12px;
+    gap: 8px;
+  }
+
+  .scbc-nav-link {
+    min-height: 46px;
+    border-radius: 30px;
+    padding: 12px 18px;
+    color: #CBD5E1;
+  }
+
+  .scbc-nav-link.active {
+    background: #EAB308;
+    color: #0B0F19;
+    border-color: #EAB308;
+    font-weight: 700;
+  }
+
+  .scbc-nav-link.active svg {
+    color: #0B0F19;
+  }
+
+  .scbc-topbar {
+    background: rgba(11,15,25,.96);
+    border-bottom: 1px solid rgba(148,163,184,.14);
+  }
+
+  .scbc-content {
+    width: 100%;
+    max-width: none;
+    padding: 24px;
+  }
+
+  .scbc-panel {
+    background: rgba(17,24,39,.94);
+    border-radius: 12px;
+    border: 1px solid rgba(148,163,184,.16);
+  }
+
+  .scbc-stat-card {
+    background: linear-gradient(
+      145deg,
+      #111827,
+      #151D2B
+    );
+    border-radius: 12px;
+    min-height: 115px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.20);
+  }
+
+  .scbc-stat-value {
+    font-size: 30px;
+    font-weight: 700;
+  }
+
+  .scbc-table thead th {
+    background: #151D2B;
+    color: #CBD5E1;
+  }
+
+  .scbc-table tbody tr:hover {
+    background: rgba(234,179,8,.04);
+  }
+
+  .form-control,
+  .form-select {
+    background-color: #0B0F19;
+    color: #FFFFFF;
+    min-height: 42px;
+    border-radius: 8px;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: #EAB308;
+    box-shadow: 0 0 0 3px rgba(234,179,8,.12);
+  }
+
+  .form-select {
+    color-scheme: dark;
+  }
+
+  .btn-scbc-gold {
+    background: #EAB308;
+    color: #0B0F19;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 991.98px) {
+    .scbc-content {
+      padding: 16px;
+    }
+  }
+}
+
+
+/* Corporate Building Background */
+@media screen {
+  .scbc-main {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(11,15,25,0.30),
+        rgba(11,15,25,0.45)
+      ),
+      url('/city-skyline.svg');
+
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  .scbc-panel {
+    background: rgba(17,24,39,0.88);
+  }
+
+  .scbc-stat-card {
+    background: rgba(17,24,39,0.90);
+  }
+}
+
+
+@media screen {
+  .scbc-main {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(11,15,25,.82),
+        rgba(11,15,25,.22)
+      ),
+      url('/city-skyline.svg');
+
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+}
+
+
+/* F20 Matching Building Background */
+@media screen {
+
+  html,
+  body,
+  #root {
+    background: #0B0F19 !important;
+    background-image: none !important;
+  }
+
+  .scbc-shell {
+    position: relative;
+    isolation: isolate;
+    background: #0B0F19 !important;
+    background-image: none !important;
+    min-height: 100vh;
+  }
+
+  .scbc-main,
+  .scbc-content {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
+  .scbc-shell::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 280px;
+    background: url("/city-skyline.svg") center bottom / 100% 280px no-repeat !important;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .scbc-sidebar {
+    background: #0B0F19 !important;
+  }
+
+}
+

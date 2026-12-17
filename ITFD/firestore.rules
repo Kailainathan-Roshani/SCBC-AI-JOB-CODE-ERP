@@ -1,0 +1,202 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymous() {
+      return isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isActiveUser() {
+      return isNonAnonymous()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.active == true;
+    }
+
+    function userRole() {
+      return userDoc().data.role;
+    }
+
+    function isStaff() {
+      return isActiveUser() && userRole() == 'staff';
+    }
+
+    function isAdmin() {
+      return isActiveUser() && userRole() == 'admin';
+    }
+
+    function isStaffOrAdmin() {
+      return isActiveUser() && (userRole() == 'staff' || userRole() == 'admin');
+    }
+
+    function validRefNumber(refNum) {
+      return refNum is string && refNum.matches('^ITFD-[0-9]{4}-[0-9]{5}$');
+    }
+
+    function validStatus(status) {
+      return status in [
+        'Draft',
+        'Pending Verification',
+        'Correction Required',
+        'Ready for RAMIS Submission',
+        'Submitted to RAMIS',
+        'Completed'
+      ];
+    }
+
+    function immutableMetadataPreserved() {
+      return request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.referenceNumber == resource.data.referenceNumber;
+    }
+
+    function validStaffTransition(oldStatus, newStatus) {
+      return (oldStatus == 'Draft' && newStatus in ['Draft', 'Pending Verification'])
+        || (oldStatus == 'Correction Required' && newStatus in ['Correction Required', 'Pending Verification'])
+        || (oldStatus == 'Ready for RAMIS Submission' && newStatus == 'Submitted to RAMIS')
+        || (oldStatus == 'Submitted to RAMIS' && newStatus == 'Completed')
+        || (oldStatus == newStatus && oldStatus != 'Completed');
+    }
+
+    function validAdminTransition(oldStatus, newStatus) {
+      return validStaffTransition(oldStatus, newStatus)
+        || (oldStatus == 'Pending Verification' && newStatus in ['Correction Required', 'Ready for RAMIS Submission']);
+    }
+
+    // Read-only self check for unified SCBC users/{uid} role profile
+    match /users/{uid} {
+      allow read: if isNonAnonymous() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // PRODUCTION ITFD COLLECTIONS (Strict active Staff/Admin authorization)
+    // ------------------------------------------------------------------------
+
+    match /itfd_applications/{appId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.createdBy == request.auth.uid);
+
+      allow create: if isStaffOrAdmin()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status in ['Draft', 'Pending Verification']
+        && validRefNumber(request.resource.data.referenceNumber)
+        && request.resource.data.isDemoRecord == false;
+
+      allow update: if immutableMetadataPreserved()
+        && validStatus(request.resource.data.status)
+        && (
+          (isAdmin() && validAdminTransition(resource.data.status, request.resource.data.status))
+          || (
+            isStaff()
+            && resource.data.createdBy == request.auth.uid
+            && validStaffTransition(resource.data.status, request.resource.data.status)
+          )
+        );
+
+      allow delete: if isStaffOrAdmin()
+        && resource.data.status == 'Draft'
+        && (isAdmin() || resource.data.createdBy == request.auth.uid);
+    }
+
+    match /itfd_registryKeys/{keyId} {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.applicationId is string
+        && existsAfter(/databases/$(database)/documents/itfd_applications/$(request.resource.data.applicationId));
+      allow update: if false;
+      allow delete: if isStaffOrAdmin()
+        && (isAdmin() || resource.data.createdBy == request.auth.uid);
+    }
+
+    match /counters/itfd_applications {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin()
+        && request.resource.data.lastSeq is int
+        && request.resource.data.lastSeq >= 1
+        && request.resource.data.currentYear is int
+        && request.resource.data.years is map;
+      allow update: if isStaffOrAdmin()
+        && request.resource.data.lastSeq is int
+        && request.resource.data.lastSeq >= 1
+        && request.resource.data.currentYear is int
+        && request.resource.data.years is map;
+      allow delete: if false;
+    }
+
+    match /itfd_activity/{activityId} {
+      allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isStaffOrAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.applicationId is string
+        && request.resource.data.action is string;
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // ISOLATED DEMO / SHARED TESTING COLLECTIONS (Synthetic data only)
+    // Anonymous auth is permitted ONLY on itfd_demo_* collections.
+    // ------------------------------------------------------------------------
+
+    match /itfd_demo_applications/{appId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status in ['Draft', 'Pending Verification']
+        && validRefNumber(request.resource.data.referenceNumber)
+        && request.resource.data.isDemoRecord == true;
+
+      allow update: if isAuthenticated()
+        && immutableMetadataPreserved()
+        && validStatus(request.resource.data.status)
+        && validAdminTransition(resource.data.status, request.resource.data.status);
+
+      allow delete: if isAuthenticated()
+        && resource.data.status == 'Draft';
+    }
+
+    match /itfd_demo_registryKeys/{keyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.applicationId is string
+        && existsAfter(/databases/$(database)/documents/itfd_demo_applications/$(request.resource.data.applicationId));
+      allow update: if false;
+      allow delete: if isAuthenticated();
+    }
+
+    match /counters/itfd_demo_applications {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated()
+        && request.resource.data.lastSeq is int
+        && request.resource.data.lastSeq >= 1
+        && request.resource.data.currentYear is int
+        && request.resource.data.years is map;
+      allow delete: if false;
+    }
+
+    match /itfd_demo_activity/{activityId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.applicationId is string
+        && request.resource.data.action is string;
+      allow update, delete: if false;
+    }
+
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

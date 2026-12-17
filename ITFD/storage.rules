@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymous() {
+      return isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function isActiveUser() {
+      return isNonAnonymous()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && userDoc().data.active == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && userDoc().data.role == 'admin';
+    }
+
+    function isStaff() {
+      return isActiveUser() && userDoc().data.role == 'staff';
+    }
+
+    function isValidDocumentUpload() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'image/jpeg',
+          'image/png'
+        ];
+    }
+
+    function ownsProductionApplication(applicationId) {
+      return firestore.exists(/databases/(default)/documents/itfd_applications/$(applicationId))
+        && firestore.get(/databases/(default)/documents/itfd_applications/$(applicationId)).data.createdBy == request.auth.uid;
+    }
+
+    // Production private ITFD documents
+    match /itfd_documents/{applicationId}/{documentType}/{fileId} {
+      allow read: if isAdmin() || (isStaff() && ownsProductionApplication(applicationId));
+      allow create, update: if isValidDocumentUpload()
+        && (isAdmin() || (isStaff() && ownsProductionApplication(applicationId)));
+      allow delete: if isAdmin() || (isStaff() && ownsProductionApplication(applicationId));
+    }
+
+    // Isolated Demo / Shared Testing documents
+    match /itfd_demo_documents/{applicationId}/{documentType}/{fileId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidDocumentUpload();
+      allow delete: if isAuthenticated();
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

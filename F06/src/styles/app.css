@@ -1,0 +1,44 @@
+/* Functional helpers that sit on top of the supplied theme.
+   These rules do not restyle existing theme classes. */
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--gold);
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.form-sheet p { color: #334155; }
+.form-sheet h2,
+.form-sheet h3,
+.form-sheet strong,
+.form-sheet td { color: #0b0f19; }
+.form-sheet th { color: #475569; }
+.form-sheet table,
+.form-sheet th,
+.form-sheet td { border-color: #e2e8f0; }
+
+@media print {
+  .no-print,
+  .topbar,
+  .sidebar,
+  .footer,
+  .flash-wrap { display: none !important; }
+  body { background: #fff !important; color: #111 !important; }
+  body::after { display: none !important; }
+  .portal { display: block !important; min-height: 0 !important; }
+  .main { padding: 0 !important; }
+  .preview-frame {
+    height: auto !important;
+    min-height: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}

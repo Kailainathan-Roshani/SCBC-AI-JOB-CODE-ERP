@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /form06/{applicationId}/documents/{fileName} {
+      allow read: if applicationId.size() > 0 && fileName.size() > 0;
+      allow create, update: if applicationId.size() > 0
+        && fileName.size() > 0
+        && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if applicationId.size() > 0 && fileName.size() > 0;
+    }
+  }
+}

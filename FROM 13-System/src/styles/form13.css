@@ -1,0 +1,751 @@
+/* Form 13 – Adapted from the user's CRP/EAR Portal CSS */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.topbar .container {
+  width: min(1440px, 96%);
+}
+
+.topbar .brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--gold), var(--emerald));
+  color: #0b0f19;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+.topbar .brand-text strong {
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+}
+
+.topbar .brand-text small {
+  font-size: 0.62rem;
+  color: var(--emerald);
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.top-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding: 0.25rem 0.65rem;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgba(17, 24, 39, 0.6);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.online {
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+}
+
+.status-dot.offline {
+  background: var(--gold);
+}
+
+.portal {
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .portal {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .portal {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form13-root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.form13-root .page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.25rem 0 0.65rem;
+}
+
+.form13-root .page-heading h1 {
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  margin: 0.35rem 0;
+  line-height: 1.2;
+}
+
+.form13-root .page-heading p {
+  margin: 0;
+}
+
+.form13-root .page-heading .btn {
+  white-space: nowrap;
+}
+
+.form13-root .eyebrow {
+  font-size: 0.68rem;
+  color: var(--emerald);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* 4-column stat cards (Image 1) */
+.form13-root .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.form13-root .stat-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.2rem;
+}
+
+.form13-root .stat-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  font-size: 1.2rem;
+}
+
+.form13-root .stat-icon.gold {
+  color: var(--gold);
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.25);
+}
+
+.form13-root .stat-icon.green {
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.form13-root .stat-icon.cyan {
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+}
+
+.form13-root .stat-card .stat {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.form13-root .stat-card small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Recent applications panel & table (Image 1) */
+.form13-root .panel-card {
+  padding: 1.35rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.form13-root .panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form13-root .panel-heading h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+
+.form13-root .panel-heading p {
+  font-size: 0.8rem;
+  margin: 0.2rem 0 0;
+}
+
+.form13-root .table-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+.form13-root .table-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+.form13-root .icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(17, 24, 39, 0.7);
+  color: var(--cyan);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.form13-root .icon-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.form13-root .icon-btn.danger {
+  color: var(--bad);
+}
+
+.form13-root .icon-btn.danger:hover {
+  border-color: rgba(248, 113, 113, 0.75);
+  color: var(--bad);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 10, 18, 0.72);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.modal-card {
+  width: min(440px, 100%);
+  padding: 1.5rem;
+}
+
+.modal-card h3 {
+  margin: 0 0 0.45rem;
+}
+
+.modal-card p {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+}
+
+.btn-danger-solid {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  border: 0;
+  font-weight: 700;
+}
+
+.btn-danger-solid:hover {
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35);
+}
+
+.form13-root .empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.form13-root .empty-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(34, 211, 238, 0.1);
+  color: var(--cyan);
+  font-size: 1.4rem;
+  margin: 0 auto 1rem;
+}
+
+.form13-root .empty-state h3 {
+  font-size: 1rem;
+}
+
+.form13-root .empty-state p {
+  font-size: 0.8rem;
+}
+
+/* Sidebar icons & bottom compliance card (Image 1 + Image 2) */
+.sidebar .form13-side-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sidebar .form13-side-link > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sidebar .form13-side-link svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.sidebar .sidebar-note-card {
+  margin: 1.6rem 0.45rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(17, 24, 39, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sidebar .sidebar-note-card strong {
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.sidebar .sidebar-note-card small {
+  font-size: 0.73rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.sidebar .side-note-icon {
+  color: var(--emerald);
+  width: 18px;
+  height: 18px;
+}
+
+.sidebar .side-divider {
+  margin: 1rem 0.8rem 0.45rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* Wizard horizontal pill stepper + glass form shell (Image 2) */
+.form13-root .step-scroll {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  flex-wrap: wrap;
+  padding: 0.25rem 0 0.5rem;
+  margin: 0.25rem 0 0.85rem;
+}
+
+.form13-root .step-chip {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(17, 24, 39, 0.55);
+  color: var(--muted);
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.form13-root .step-chip:hover {
+  border-color: rgba(234, 179, 8, 0.45);
+  color: var(--text);
+}
+
+.form13-root .step-chip.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(234, 179, 8, 0.09);
+  font-weight: 600;
+}
+
+.form13-root .step-chip.done {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.form13-root .form13-card-wrap {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.form13-root .form-shell {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.form13-root .form-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.form13-root .form-topline h2 {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 1.25rem;
+}
+
+.form13-root .form-topline p {
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.form13-root .form-progress {
+  width: 160px;
+  flex: none;
+  text-align: right;
+}
+
+.form13-root .form-progress strong {
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.form13-root .form-progress .progress {
+  margin-top: 0.5rem;
+}
+
+.form13-root .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.2rem;
+}
+
+.form13-root .field {
+  min-width: 0;
+}
+
+.form13-root .field label {
+  color: var(--muted);
+}
+
+.form13-root .field input,
+.form13-root .field select,
+.form13-root .field textarea {
+  color: var(--text);
+  min-height: 44px;
+}
+
+.form13-root .field select option {
+  background: #111827;
+  color: #f8fafc;
+}
+
+.form13-root .field textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.form13-root .field .hint {
+  display: block;
+  color: var(--cyan);
+  font-size: 0.72rem;
+  margin: 0.15rem 0 0;
+}
+
+.form13-root .form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.2rem;
+  margin-top: 1.25rem;
+}
+
+.form13-root .form-actions .row {
+  justify-content: flex-end;
+}
+
+/* Upload grid & cards */
+.form13-root .document-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.form13-root .upload-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+  background: rgba(11, 15, 25, 0.38);
+  min-width: 0;
+}
+
+.form13-root .upload-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.form13-root .upload-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.form13-root .upload-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  font-weight: 800;
+  font-size: 0.75rem;
+  flex: none;
+}
+
+.form13-root .upload-card-error {
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.form13-root .req {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.form13-root .signature-preview {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--gold);
+  margin-top: 0.25rem;
+}
+
+.form13-root .review-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 1rem 0 1.25rem;
+}
+
+/* Report / Summary / Print Paper */
+.form13-root .report-paper {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2.2rem;
+  background: linear-gradient(
+    145deg,
+    rgba(21, 29, 43, 0.94),
+    rgba(17, 24, 39, 0.9)
+  );
+}
+
+.form13-root .report-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.form13-root .report-title h2 {
+  font-size: 1.45rem;
+  margin: 0.25rem 0;
+}
+
+.form13-root .report-title p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.form13-root .report-block {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(11, 15, 25, 0.38);
+}
+
+.form13-root .report-block h3 {
+  font-size: 1rem;
+  color: var(--gold);
+  margin: 0;
+}
+
+.form13-root .report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.form13-root .report-grid > div {
+  min-width: 0;
+}
+
+.form13-root .report-grid small {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.form13-root .report-grid p {
+  margin: 0.1rem 0 0;
+  color: var(--text);
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.no-print {
+  display: flex;
+}
+
+@media (max-width: 1100px) {
+  .form13-root .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .form13-root .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .form13-root .form-grid,
+  .form13-root .document-grid,
+  .form13-root .report-grid {
+    grid-template-columns: 1fr;
+  }
+  .form13-root .form-topline {
+    flex-direction: column;
+  }
+  .form13-root .form-progress {
+    width: 100%;
+    text-align: left;
+  }
+  .form13-root .form-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .form13-root .form-actions > .row {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 520px) {
+  .form13-root .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .form13-root .stat-card {
+    padding: 1rem;
+  }
+  .form13-root .form-shell,
+  .form13-root .panel-card,
+  .form13-root .report-paper {
+    padding: 1rem;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  body::after,
+  .topbar,
+  .sidebar,
+  .footer,
+  .no-print,
+  .step-scroll,
+  .form-actions,
+  .notice {
+    display: none !important;
+  }
+  .portal {
+    display: block !important;
+  }
+  .main {
+    padding: 0 !important;
+  }
+  .form13-root .report-paper {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+    color: #111 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .form13-root .report-block {
+    background: #fff !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+  .form13-root .report-block h3 {
+    color: #8a6500 !important;
+  }
+  .form13-root .report-title h2,
+  .form13-root .report-grid p,
+  .form13-root td,
+  .form13-root th {
+    color: #111 !important;
+  }
+  .form13-root .report-title p,
+  .form13-root .report-grid small,
+  .form13-root .muted {
+    color: #444 !important;
+  }
+  .badge {
+    border-color: #64748b !important;
+    color: #111 !important;
+    background: #f1f5f9 !important;
+  }
+  .no-print-link {
+    border: 0 !important;
+    background: transparent !important;
+    color: #111 !important;
+    padding: 0 !important;
+  }
+}

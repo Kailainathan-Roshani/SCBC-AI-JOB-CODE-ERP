@@ -19,6 +19,9 @@ export const JOB_LINKS = {
   
   F03: env.VITE_F03_URL || 'https://scbc-ai-job-code-erp-f03-system.vercel.app/',
   ITFA: env.VITE_ITFA_URL || 'https://itfa-dashboard.vercel.app/',
+  VTF: env.VITE_VTF_URL || 'https://scbc-ai-job-code-erp-vtf-system.vercel.app/',
+  VTR: env.VITE_VTR_URL || ' https://scbc-ai-job-code-erp-vtr-system.vercel.app/',
+  ITFP: env.VITE_ITFP_URL || 'https://scbc-ai-job-code-erp-itfp-system.vercel.app/',
 
   ITFB: env.VITE_ITFB_URL || 'https://scbc-ai-job-code-erp-itfb-system.vercel.app/',
   CRG: env.VITE_CRG_URL || 'https://scbc-ai-job-code-erp-crg-system.vercel.app/',

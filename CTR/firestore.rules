@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userProfileExists() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRoleFromDoc() {
+      return userProfileExists()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
+    }
+
+    function currentRole() {
+      return 'role' in request.auth.token
+        ? request.auth.token.role
+        : userRoleFromDoc();
+    }
+
+    function isStaffOrAdmin() {
+      return isSignedIn() && currentRole() in ['staff', 'admin'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() && currentRole() == 'admin';
+    }
+
+    function isStaff() {
+      return isSignedIn() && currentRole() == 'staff';
+    }
+
+    function validWorkflowStatus(status) {
+      return status in [
+        'draft',
+        'pending_verification',
+        'correction_required',
+        'resubmitted',
+        'verified',
+        'ramis_submitted',
+        'tin_recorded',
+        'completed',
+        'rejected'
+      ];
+    }
+
+    function validDocumentStatus(docStatus) {
+      return docStatus in [
+        'document_pending',
+        'documents_partial',
+        'documents_complete'
+      ];
+    }
+
+    function hasValidCoreStructure(data) {
+      return data.keys().hasAll([
+          'referenceNumber',
+          'status',
+          'documentSummary',
+          'company',
+          'directors',
+          'fees',
+          'payment',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && validWorkflowStatus(data.status)
+        && data.documentSummary is map
+        && validDocumentStatus(data.documentSummary.status)
+        && data.company is map
+        && data.company.name is string
+        && data.company.name.size() > 0
+        && data.directors is list
+        && data.fees is map
+        && data.payment is map
+        && data.submissionMode == 'standard';
+    }
+
+    function productionDocumentsSatisfied(data) {
+      return data.documentSummary.status == 'documents_complete'
+        && data.documentSummary.missingRequiredCount == 0
+        && data.documents is map;
+    }
+
+    function immutableFieldsUnchanged() {
+      return request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.referenceNumber == resource.data.referenceNumber;
+    }
+
+    function validStaffTransition(fromStatus, toStatus) {
+      return (fromStatus == 'draft' && toStatus in ['draft', 'pending_verification'])
+        || (fromStatus == 'correction_required' && toStatus in ['correction_required', 'resubmitted']);
+    }
+
+    function validAdminTransition(fromStatus, toStatus) {
+      return (fromStatus == toStatus)
+        || (fromStatus == 'pending_verification' && toStatus in ['verified', 'correction_required', 'rejected'])
+        || (fromStatus == 'resubmitted' && toStatus in ['verified', 'correction_required', 'rejected'])
+        || (fromStatus == 'verified' && toStatus in ['ramis_submitted', 'correction_required'])
+        || (fromStatus == 'ramis_submitted' && toStatus in ['tin_recorded'])
+        || (fromStatus == 'tin_recorded' && toStatus in ['completed']);
+    }
+
+    // Shared portal user profile collection (read-only self access, admin managed)
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Atomic CTR reference counters (CTR-YYYY-XXXX)
+    match /ctr_counters/{counterId} {
+      allow read: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous');
+      allow create, update: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous')
+        && request.resource.data.year is int
+        && request.resource.data.lastSeq is int
+        && request.resource.data.lastSeq >= 1;
+      allow delete: if false;
+    }
+
+    // Corporate Tax Registration applications
+    match /ctr_applications/{applicationId} {
+      allow read: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous');
+
+      allow create: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous')
+        && hasValidCoreStructure(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status in ['draft', 'pending_verification']
+        && (
+          request.resource.data.status == 'draft'
+          || productionDocumentsSatisfied(request.resource.data)
+        );
+
+      allow update: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous')
+        && hasValidCoreStructure(request.resource.data)
+        && immutableFieldsUnchanged()
+        && (
+          (
+            isStaff()
+            && resource.data.status in ['draft', 'correction_required']
+            && validStaffTransition(resource.data.status, request.resource.data.status)
+            && request.resource.data.ramisTracking == resource.data.ramisTracking
+            && request.resource.data.corporateTin == resource.data.corporateTin
+            && (
+              request.resource.data.status in ['draft', 'correction_required']
+              || productionDocumentsSatisfied(request.resource.data)
+            )
+          )
+          ||
+          (
+            (isAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous')
+            && validAdminTransition(resource.data.status, request.resource.data.status)
+            && (
+              !(request.resource.data.status in ['pending_verification', 'resubmitted'])
+              || productionDocumentsSatisfied(request.resource.data)
+            )
+          )
+        );
+
+      allow delete: if (isAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous') && resource.data.status == 'draft';
+    }
+
+    // Immutable CTR audit & status history trail
+    match /ctr_activity/{activityId} {
+      allow read: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous');
+      allow create: if (isStaffOrAdmin() && request.auth.token.firebase.sign_in_provider != 'anonymous')
+        && request.resource.data.applicationId is string
+        && request.resource.data.action is string
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole in ['staff', 'admin'];
+      allow update, delete: if false;
+    }
+
+    function hasValidDemoCoreStructure(data) {
+      return data.keys().hasAll([
+        'referenceNumber', 'status', 'documentSummary',
+        'company', 'directors', 'fees', 'payment',
+        'createdByUid', 'createdAt', 'updatedAt'
+      ])
+      && validWorkflowStatus(data.status)
+      && data.documentSummary is map
+      && validDocumentStatus(data.documentSummary.status)
+      && data.company is map
+      && data.company.name is string
+      && data.company.name.size() > 0
+      && data.directors is list
+      && data.fees is map
+      && data.payment is map
+      && data.submissionMode in [
+        'standard', 'dev_dummy_without_documents'
+      ];
+    }
+
+    function demoDocumentsSatisfied(data) {
+      return productionDocumentsSatisfied(data)
+        || (
+          data.submissionMode == 'dev_dummy_without_documents'
+          && data.documentSummary.status in [
+            'document_pending', 'documents_partial'
+          ]
+          && data.documentSummary.missingRequiredCount > 0
+        );
+    }
+
+match /ctr_demo_counters/{counterId} {
+      allow read: if isStaffOrAdmin();
+      allow create, update: if isStaffOrAdmin()
+        && request.resource.data.year is int
+        && request.resource.data.lastSeq is int
+        && request.resource.data.lastSeq >= 1;
+      allow delete: if false;
+    }
+
+    // Corporate Tax Registration applications
+    match /ctr_demo_applications/{applicationId} {
+      allow read: if isStaffOrAdmin();
+
+      allow create: if isStaffOrAdmin()
+        && hasValidDemoCoreStructure(request.resource.data)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status in ['draft', 'pending_verification']
+        && (
+          request.resource.data.status == 'draft'
+          || demoDocumentsSatisfied(request.resource.data)
+        );
+
+      allow update: if isStaffOrAdmin()
+        && hasValidDemoCoreStructure(request.resource.data)
+        && immutableFieldsUnchanged()
+        && (
+          (
+            isStaff()
+            && resource.data.status in ['draft', 'correction_required']
+            && validStaffTransition(resource.data.status, request.resource.data.status)
+            && request.resource.data.ramisTracking == resource.data.ramisTracking
+            && request.resource.data.corporateTin == resource.data.corporateTin
+            && (
+              request.resource.data.status in ['draft', 'correction_required']
+              || demoDocumentsSatisfied(request.resource.data)
+            )
+          )
+          ||
+          (
+            isAdmin()
+            && validAdminTransition(resource.data.status, request.resource.data.status)
+            && (
+              !(request.resource.data.status in ['pending_verification', 'resubmitted'])
+              || demoDocumentsSatisfied(request.resource.data)
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && resource.data.status == 'draft';
+    }
+
+    // Immutable CTR audit & status history trail
+    match /ctr_demo_activity/{activityId} {
+      allow read: if isStaffOrAdmin();
+      allow create: if isStaffOrAdmin()
+        && request.resource.data.applicationId is string
+        && request.resource.data.action is string
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole in ['staff', 'admin'];
+      allow update, delete: if false;
+    }
+
+
+    // Deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

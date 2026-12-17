@@ -1,0 +1,32 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasAuthorizedRole() {
+      return request.auth.token.role in ['staff', 'admin']
+        || (
+          firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['staff', 'admin']
+        );
+    }
+
+    function isAllowedDocumentFile() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+
+    match /ctr/{applicationId}/documents/{docKey}/{fileName} {
+      allow read: if isSignedIn() && hasAuthorizedRole();
+      allow create, update: if isSignedIn() && hasAuthorizedRole() && isAllowedDocumentFile();
+      allow delete: if isSignedIn() && hasAuthorizedRole();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

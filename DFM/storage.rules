@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// SCBC Unified Portal — DFM Private Firebase Storage Security Rules.
+// Scoped exclusively to `dfm_documents/{recordId}/{documentCategory}/{fileName}`.
+// Does NOT modify or overwrite Storage rules belonging to other SCBC modules.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous';
+    }
+
+    function userProfile() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (!('active' in userProfile()) || userProfile().active != false);
+    }
+
+    function roleOf() {
+      return userProfile().role;
+    }
+
+    function recordExists(recordId) {
+      return firestore.exists(/databases/(default)/documents/dfm_records/$(recordId));
+    }
+
+    function recordData(recordId) {
+      return firestore.get(/databases/(default)/documents/dfm_records/$(recordId)).data;
+    }
+
+    function isActiveAdmin() {
+      return isActiveUser() && roleOf() == 'admin';
+    }
+
+    function isOwnerOfRecord(recordId) {
+      return isActiveUser()
+        && roleOf() == 'staff'
+        && recordExists(recordId)
+        && recordData(recordId).createdBy == request.auth.uid;
+    }
+
+    function isValidCategory(docCategory) {
+      return docCategory in [
+        'dailySalesInvoices',
+        'expenseReceipts',
+        'paymentVouchers',
+        'bankDepositSlips'
+      ];
+    }
+
+    function isValidFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+
+    match /dfm_documents/{recordId}/{docCategory}/{fileName} {
+      allow read: if isValidCategory(docCategory)
+        && (isActiveAdmin() || isOwnerOfRecord(recordId));
+
+      allow create, update: if isOwnerOfRecord(recordId)
+        && isValidCategory(docCategory)
+        && recordData(recordId).status in ['Draft', 'Correction Required']
+        && isValidFile();
+
+      allow delete: if isOwnerOfRecord(recordId)
+        && isValidCategory(docCategory)
+        && recordData(recordId).status in ['Draft', 'Correction Required'];
+    }
+  }
+}

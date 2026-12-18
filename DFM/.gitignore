@@ -1,0 +1,19 @@
+# Dependencies & Build
+node_modules/
+dist/
+
+# Environment & Credentials
+.env
+.env.local
+.env.*
+!.env.example
+
+# Hosting & Logs
+.vercel/
+*.log
+*.bak
+*.backup
+
+# OS / Editor
+.DS_Store
+Thumbs.db

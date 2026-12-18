@@ -1,0 +1,194 @@
+rules_version = '2';
+
+// =========================================================================
+// ISOLATED FIREBASE EMULATOR ONLY — DO NOT DEPLOY TO PRODUCTION!
+// =========================================================================
+// Allows testing DFM record submission with "Document Pending" status when
+// Firebase Storage is unavailable in an isolated local emulator.
+// Production (`firestore.rules`) strictly enforces mandatory supporting documents.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous';
+    }
+
+    function userProfile(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isActiveUser(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && userProfile(uid).get('active', true) != false;
+    }
+
+    function roleOf(uid) {
+      return userProfile(uid).get('role', null);
+    }
+
+    function isActiveStaff() {
+      return isSignedIn()
+        && isActiveUser(request.auth.uid)
+        && roleOf(request.auth.uid) == 'staff';
+    }
+
+    function isActiveAdmin() {
+      return isSignedIn()
+        && isActiveUser(request.auth.uid)
+        && roleOf(request.auth.uid) == 'admin';
+    }
+
+    function isActiveStaffOrAdmin() {
+      return isActiveStaff() || isActiveAdmin();
+    }
+
+    function nonEmpty(value) {
+      return value is string && value.trim().size() > 0;
+    }
+
+    function isValidDateString(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /counters/dfm_applications {
+      allow read: if isActiveStaffOrAdmin();
+
+      allow create: if isActiveStaff()
+        && request.resource.data.keys().hasOnly([
+          'year', 'value', 'lastRefNo', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.value == 1
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isActiveStaff()
+        && request.resource.data.keys().hasOnly([
+          'year', 'value', 'lastRefNo', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.year == resource.data.year && request.resource.data.value == resource.data.value + 1)
+          ||
+          (request.resource.data.year > resource.data.year && request.resource.data.value == 1)
+        );
+
+      allow delete: if false;
+    }
+
+    match /dfm_records/{recordId} {
+      function isOwner() {
+        return isActiveStaff() && resource.data.createdBy == request.auth.uid;
+      }
+
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function immutableIdentityPreserved() {
+        return request.resource.data.referenceNumber == resource.data.referenceNumber
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdByName == resource.data.createdByName
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      function isStamped() {
+        return request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      function isValidSummary(s) {
+        return s is map
+          && s.totalIncomeMinor is int && s.totalIncomeMinor >= 0
+          && s.totalExpensesMinor is int && s.totalExpensesMinor >= 0
+          && s.netCashFlowMinor == s.totalIncomeMinor - s.totalExpensesMinor
+          && s.totalBankDepositsMinor is int && s.totalBankDepositsMinor >= 0
+          && s.totalBankWithdrawalsMinor is int && s.totalBankWithdrawalsMinor >= 0
+          && s.transactionCount == s.incomeCount + s.expenseCount + s.bankDepositCount + s.bankWithdrawalCount;
+      }
+
+      allow read: if isActiveAdmin() || isOwner();
+
+      allow create: if isActiveStaff()
+        && request.resource.data.status == 'Draft'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isStamped()
+        && isValidSummary(request.resource.data.summary);
+
+      // Emulator-only exception: omits `hasRequiredDocuments()` so dummy records
+      // can test Pending Review with Document Pending when Storage is absent.
+      allow update: if (
+          isOwner()
+          && immutableIdentityPreserved()
+          && isStamped()
+          && resource.data.status in ['Draft', 'Correction Required']
+          && request.resource.data.status in [resource.data.status, 'Pending Review']
+          && isValidSummary(request.resource.data.summary)
+          && (
+            request.resource.data.status == resource.data.status
+            || (
+              nonEmpty(request.resource.data.clientName)
+              && isValidDateString(request.resource.data.monitoringStartDate)
+              && isValidDateString(request.resource.data.monitoringEndDate)
+              && request.resource.data.monitoringEndDate >= request.resource.data.monitoringStartDate
+              && request.resource.data.summary.transactionCount >= 1
+            )
+          )
+        )
+        || (
+          isActiveAdmin()
+          && immutableIdentityPreserved()
+          && isStamped()
+          && resource.data.status == 'Pending Review'
+          && (
+            (request.resource.data.status == 'Verified' && changedKeys().hasOnly(['status','reviewRemarks','verifiedBy','verifiedByName','verifiedAt','updatedBy','updatedByName','updatedAt']))
+            || (request.resource.data.status == 'Correction Required' && nonEmpty(request.resource.data.correctionRemarks) && changedKeys().hasOnly(['status','correctionRemarks','reviewRemarks','reviewedBy','reviewedByName','reviewedAt','updatedBy','updatedByName','updatedAt']))
+          )
+        )
+        || (
+          isOwner()
+          && immutableIdentityPreserved()
+          && isStamped()
+          && resource.data.status == 'Verified'
+          && request.resource.data.status == 'Completed'
+          && changedKeys().hasOnly(['status','completionRemarks','completedBy','completedByName','completedAt','updatedBy','updatedByName','updatedAt'])
+        );
+
+      allow delete: if isOwner() && resource.data.status == 'Draft';
+
+      match /transactions/{txId} {
+        allow read: if isActiveAdmin()
+          || (isActiveStaff() && get(/databases/$(database)/documents/dfm_records/$(recordId)).data.createdBy == request.auth.uid);
+        allow create, update, delete: if isActiveStaff()
+          && getAfter(/databases/$(database)/documents/dfm_records/$(recordId)).data.createdBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/dfm_records/$(recordId)).data.status in ['Draft', 'Correction Required'];
+      }
+
+      match /history/{historyId} {
+        allow read: if isActiveAdmin()
+          || (isActiveStaff() && get(/databases/$(database)/documents/dfm_records/$(recordId)).data.createdBy == request.auth.uid);
+        allow create: if isActiveStaffOrAdmin()
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /dfm_activity/{activityId} {
+      allow read: if isActiveAdmin()
+        || (isActiveStaff() && resource.data.actorUid == request.auth.uid);
+      allow create: if isActiveStaffOrAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.timestamp == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

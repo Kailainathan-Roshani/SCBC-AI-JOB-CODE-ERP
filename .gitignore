@@ -3,3 +3,7 @@ dist
 .env
 .firebase
 *.log
+.vercel
+.env*
+
+!**/.env.example

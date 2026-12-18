@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// SECURITY NOTICE:
+// This application uses an operational manual Staff Identity selector (no login authentication).
+// Unrestricted public read/write rules (`allow read, write: if true;`) MUST NEVER be deployed.
+// Before deploying to a shared/production environment, enable Firebase Authentication
+// (and optionally Firebase App Check) and restrict access to verified staff claims.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      // Deny unauthenticated public access by default.
+      // Replace with `request.auth != null && request.auth.token.staffRole != null`
+      // once Firebase Authentication is configured for deployment.
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+:root {
+  --bg: #0B0F19;
+  --panel: #111827;
+  --panel2: #151D2B;
+  --gold: #EAB308;
+  --emerald: #10B981;
+  --cyan: #22D3EE;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --line: rgba(148, 163, 184, .18);
+  --grid: rgba(148, 163, 184, .07);
+  --radius-lg: 20px;
+  --bad: #F87171;
+  --radius: 18px;
+}

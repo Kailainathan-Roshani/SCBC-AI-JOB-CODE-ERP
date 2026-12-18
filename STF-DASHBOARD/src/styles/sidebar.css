@@ -1,0 +1,144 @@
+.portal {
+  display: grid;
+  grid-template-columns: 256px 1fr;
+  min-height: calc(100vh - 64px);
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+  padding: 1.1rem .85rem 2rem;
+  background: rgba(11, 15, 25, .64);
+  backdrop-filter: blur(14px);
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+.side-title {
+  font-weight: 700;
+  font-size: .88rem;
+  padding: .25rem .75rem .65rem;
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .45rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sidebar .label {
+  font-size: .68rem;
+  letter-spacing: .16em;
+  color: #64748B;
+  margin: 1rem .75rem .35rem;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.sidebar a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  color: var(--muted);
+  padding: .52rem .75rem;
+  border-radius: 10px;
+  font-size: .88rem;
+  margin-bottom: 2px;
+  transition: .16s;
+}
+
+.sidebar a .nav-left {
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  min-width: 0;
+}
+
+.sidebar a .nav-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar a:hover {
+  background: rgba(148, 163, 184, .08);
+  color: var(--text);
+}
+
+.sidebar a.active {
+  background: rgba(234, 179, 8, .12);
+  color: var(--gold);
+  box-shadow: inset 3px 0 0 var(--gold);
+  font-weight: 600;
+}
+
+.main {
+  padding: 1.5rem clamp(1rem, 3vw, 2.2rem) 3rem;
+  min-width: 0;
+}
+
+.staff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .4rem .82rem;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  font-size: .82rem;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.staff-pill:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.staff-pill.unselected {
+  border-color: rgba(248, 113, 113, .45);
+  color: #FCA5A5;
+  background: rgba(248, 113, 113, .08);
+}
+
+.staff-pill.selected {
+  border-color: rgba(16, 185, 129, .45);
+  color: #A7F3D0;
+  background: rgba(16, 185, 129, .08);
+}
+
+@media (max-width: 920px) {
+  .portal {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    bottom: 0;
+    width: 270px;
+    z-index: 40;
+    height: calc(100vh - 64px);
+    display: none;
+    background: rgba(11, 15, 25, .96);
+  }
+
+  .sidebar.open {
+    display: block;
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    inset: 64px 0 0 0;
+    background: rgba(5, 8, 15, .65);
+    z-index: 35;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+  }
+}

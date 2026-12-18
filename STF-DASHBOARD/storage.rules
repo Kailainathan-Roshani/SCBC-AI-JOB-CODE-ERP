@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// SECURITY NOTICE:
+// Unrestricted public Storage rules (`allow read, write: if true;`) MUST NEVER be deployed.
+// Furthermore, Firebase Storage on newer Spark (Free) plan projects may not be provisioned
+// without upgrading to Blaze. Never upgrade to Blaze without explicit authorization.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      // Deny unauthenticated public access by default.
+      allow read, write: if false;
+    }
+  }
+}

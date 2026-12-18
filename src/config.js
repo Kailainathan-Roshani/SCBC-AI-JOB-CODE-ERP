@@ -8,6 +8,7 @@ export const JOB_LINKS = {
   CUR: env.VITE_CUR_URL || 'https://scbc-ai-job-code-erp-cur-system.vercel.app/',
   IAR: env.VITE_IAR_URL || 'https://scbc-ai-job-code-erp-iar-system.vercel.app/',
   SAR: env.VITE_SAR_URL || 'https://scbc-ai-job-code-erp-sar-system.vercel.app/', 
+  F13: env.VITE_F13_URL || 'https://scbc-ai-job-code-erp-froms-13-syste-red.vercel.app/',
 
   CTFG: env.VITE_CTFG_URL || 'https://scbc-ai-job-code-erp-ctfg-e23i.vercel.app/',
   F15: env.VITE_F15_URL || 'https://scbc-ai-job-code-erp-f15-9ysg.vercel.app/',
@@ -16,6 +17,7 @@ export const JOB_LINKS = {
   SEC: env.VITE_SEC_URL || 'https://scbc-ai-job-code-erp-sec-xh1h.vercel.app/',
   CTFS: env.VITE_CTFS_URL || 'https://scbc-ai-job-code-erp-ctfs.vercel.app/',
   CTFV: env.VITE_CTFV_URL || 'https://scbc-ai-job-code-erp-ctfv-yjla.vercel.app/',
+  F06: env.VITE_F06_URL || 'https://scbc-ai-job-code-erp-f06.vercel.app',
   
   F03: env.VITE_F03_URL || 'https://scbc-ai-job-code-erp-f03-system.vercel.app/',
   ITFA: env.VITE_ITFA_URL || 'https://itfa-dashboard.vercel.app/',
@@ -26,6 +28,7 @@ export const JOB_LINKS = {
   ITFB: env.VITE_ITFB_URL || 'https://scbc-ai-job-code-erp-itfb-system.vercel.app/',
   CRG: env.VITE_CRG_URL || 'https://scbc-ai-job-code-erp-crg-system.vercel.app/',
   F20: env.VITE_F20_URL || 'https://scbc-ai-job-code-erp-f20-system.vercel.app/',
+  ITFD: env.VITE_ITFD_URL || 'https://scbc-ai-job-code-erp-itfd-system.vercel.app/',
 };
 
 export const CRP_URL = JOB_LINKS.CRP;

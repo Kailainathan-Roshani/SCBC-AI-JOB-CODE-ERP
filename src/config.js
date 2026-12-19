@@ -13,7 +13,7 @@ export const JOB_LINKS = {
   CTFG: env.VITE_CTFG_URL || 'https://scbc-ai-job-code-erp-ctfg-e23i.vercel.app/',
   F15: env.VITE_F15_URL || 'https://scbc-ai-job-code-erp-f15-9ysg.vercel.app/',
   CTFR: env.VITE_CTFR_URL || 'https://scbc-ai-job-code-erp-profit-4xto.vercel.app/',
-  CTFN: env.VITE_CTFN_URL || 'https://scbc-ctfn.web.app/',
+  CTFN: env.VITE_CTFN_URL || 'https://scbc-ai-job-code-erp-no-operation-c.vercel.app',
   SEC: env.VITE_SEC_URL || 'https://scbc-ai-job-code-erp-sec-xh1h.vercel.app/',
   CTFS: env.VITE_CTFS_URL || 'https://scbc-ai-job-code-erp-ctfs.vercel.app/',
   CTFV: env.VITE_CTFV_URL || 'https://scbc-ai-job-code-erp-ctfv-yjla.vercel.app/',
